@@ -76,7 +76,9 @@
   // opens an App Store search. Fill in APP_STORE_ID (digits only) and the button goes straight to the app.
   var APP_STORE_ID = "";
   var q = new URLSearchParams(location.search);
-  var code = (q.get("c") || "").trim().toUpperCase();
+  var code = (q.get("c") || "").replace(/[\s+]/g, "").toUpperCase();
+  // Links since 2026-12-21 carry just the code's letters: put back the "PF1-" tag and the 5-letter groups.
+  if (code && !/^PF/.test(code)) code = "PF1-" + (code.replace(/-/g, "").match(/.{1,5}/g) || []).join("-");
   // The name and best score are read from the level code itself (see showLevelText below), never from the
   // link's n= and b= text, so nobody can put their own words on this page by editing a link.
   var codeBox = document.getElementById("code"), copyBtn = document.getElementById("copy");
