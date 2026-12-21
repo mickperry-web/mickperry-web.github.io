@@ -21,16 +21,22 @@
   body { margin: 0; min-height: 100vh; font: 17px/1.45 ui-rounded, -apple-system, "SF Pro Rounded", system-ui, sans-serif;
          color: #2b334d; background: linear-gradient(#4dc2ee 0%, #8dd9f2 35%, #ddf4fb 100%); text-align: center;
          padding: max(1.2rem, env(safe-area-inset-top)) 1.1rem 3rem; }
-  .logo { font-weight: 900; font-size: 2.6rem; letter-spacing: .02em; color: #fff; margin: .6rem 0 0;
-          -webkit-text-stroke: 2px #2b334d; paint-order: stroke fill; text-shadow: 0 4px 0 rgba(43,51,77,.25); }
+  /* The game's logo: SF Pro Rounded Black (ui-rounded on Apple devices), white with a thick ink outline and a soft drop */
+  .logo { font-family: ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", "Nunito", sans-serif; font-weight: 900;
+          font-size: 2.9rem; letter-spacing: .01em; color: #fff; margin: .7rem 0 0; line-height: 1.1;
+          -webkit-text-stroke: 6px #2b334d; paint-order: stroke fill; text-shadow: 0 5px 6px rgba(43,51,77,.25); }
   .island { width: min(78vw, 340px); height: auto; display: block; margin: .4rem auto 0;
             -webkit-mask-image: radial-gradient(closest-side, #000 72%, transparent 100%);
                     mask-image: radial-gradient(closest-side, #000 72%, transparent 100%); }
+  .boardwrap { margin: 1rem auto .4rem; width: min(86vw, 360px); }
+  .boardwrap canvas { width: 100%; height: auto; display: block; border: 4px solid #2b334d; border-radius: 18px;
+                      background: #fff6e2; box-shadow: 0 6px 0 rgba(43,51,77,.25); }
   .card { background: #fffaf0; border: 3px solid #2b334d; border-radius: 26px; max-width: 26rem; margin: .4rem auto 0;
           padding: 1.2rem 1.1rem 1.3rem; box-shadow: 0 6px 0 rgba(43,51,77,.25); }
   .kicker { font-size: .85rem; font-weight: 800; letter-spacing: .12em; color: #e2623a; margin: 0; }
   h1 { font-size: 1.6rem; margin: .25rem 0 .2rem; }
-  .best { margin: 0 0 1rem; font-weight: 700; }
+  .best { margin: 0; font-weight: 700; }
+  .perfect { margin: .2rem 0 1rem; font-weight: 800; color: #e2623a; }
   .btn { display: block; width: 100%; border: 0; border-radius: 18px; padding: .95rem 1rem; margin: .6rem 0 0;
          font: inherit; font-weight: 800; font-size: 1.1rem; text-decoration: none; cursor: pointer; }
   .primary { background: #ff7a4d; color: #fff; box-shadow: 0 5px 0 #d95a30; }
@@ -44,11 +50,13 @@
 </head>
 <body>
   <div class="logo">PATHFINDER</div>
-  <img class="island" src="island.png" alt="A floating island puzzle board with blocks, stars and an explorer">
+  <div class="boardwrap" id="boardwrap" hidden><canvas id="board" aria-label="Your friend's level"></canvas></div>
+  <img class="island" id="island" src="island.png" alt="A floating island puzzle board with blocks, stars and an explorer">
   <div class="card">
     <p class="kicker">A FRIEND CHALLENGES YOU</p>
     <h1 id="title">Can you beat my level?</h1>
     <p class="best" id="best"></p>
+    <p class="perfect">See if you can get a perfect score!</p>
 
     <a class="btn primary" id="get" href="#">Get Pathfinder, free</a>
     <button class="btn second" id="copy" type="button">Copy the level code</button>
@@ -79,6 +87,74 @@
   document.getElementById("get").href = APP_STORE_ID
     ? "https://apps.apple.com/app/id" + APP_STORE_ID
     : "https://apps.apple.com/search?term=" + encodeURIComponent("Pathfinder Brain Puzzle");
+
+  // ---- PF1 level code -> board (a JavaScript twin of the game's CreatorShareCode decoder) ----
+  var PALETTE = ["empty","wall","playerStart","goal","star","block","iceBlock","laserTurretUp","laserTurretDown",
+    "laserTurretLeft","laserTurretRight","button","door","button2","door2","timedSwitch","timedDoor",
+    "teleporterA1","teleporterB1","teleporterA2","teleporterB2","crumblingFloor"];
+  var B32 = "0123456789ABCDEFGHJKMNPQRSTVWXYZ", SALT = [1,0,1,0,0,0,0,0,0,0,0,1];
+  function crc16(bits) { var c = 0xFFFF; for (var i = 0; i < bits.length; i++) { var top = (c >> 15) & 1;
+    c = (c << 1) & 0xFFFF; if (top ^ bits[i]) c ^= 0x1021; } return c; }
+  function look(x) { return x.replace(/O/g, "0").replace(/[IL]/g, "1"); }
+  function decodeLevel(text) {
+    var t = text.toUpperCase(), re = /\bPF\s*-?\s*([0-9ILO])\s*-?\s*([0-9A-Z][0-9A-Z\-\s]*)/g, m, cands = [];
+    while ((m = re.exec(t))) { if (look(m[1]) !== "1") continue;
+      var toks = m[2].trim().split(/\s+/).map(function (x) { return look(x.replace(/-/g, "")); });
+      for (var k = toks.length; k > 0; k--) cands.push(toks.slice(0, k).join("")); }
+    for (var ci = 0; ci < cands.length; ci++) {
+      var body = cands[ci], bits = [], ok = true;
+      for (var j = 0; j < body.length; j++) { var v = B32.indexOf(body[j]); if (v < 0) { ok = false; break; }
+        for (var b = 4; b >= 0; b--) bits.push((v >> b) & 1); }
+      if (!ok || bits.length < 40) continue;
+      var pay = bits.slice(0, -16), sum = 0; bits.slice(-16).forEach(function (x) { sum = sum * 2 + x; });
+      if (crc16(SALT.concat(pay)) !== sum) continue;
+      try { return readPayload(pay); } catch (e) { return null; }
+    }
+    return null;
+  }
+  function readPayload(bits) {
+    var p = 0; function get(n) { if (p + n > bits.length) throw 1; var v = 0; for (var i = 0; i < n; i++) v = v * 2 + bits[p++]; return v; }
+    var rows = get(4) + 3, cols = get(4) + 3, perfect = get(7); get(7); var flags = get(4);
+    if (flags & 8) throw 1; var fixed = !!(flags & 4); if (flags & 2) { get(6); get(6); }
+    var grid = [];
+    for (var r = 0; r < rows; r++) { var row = []; for (var c = 0; c < cols; c++) { var i;
+      if (fixed) i = get(5); else if (get(1) === 0) i = 0; else if (get(1) === 0) i = 1; else { i = get(5); if (i < 2) throw 1; }
+      if (i >= PALETTE.length) throw 1; row.push(PALETTE[i]); } grid.push(row); }
+    var timers = {};
+    for (r = 0; r < rows; r++) for (c = 0; c < cols; c++) if (grid[r][c] === "timedSwitch") timers[r + "," + c] = get(5);
+    return { grid: grid, timers: timers, perfect: perfect };
+  }
+
+  // ---- draw it with the game's own tile pictures (tiles/*.png, exported from the app) ----
+  function drawBoard(lv) {
+    var g = lv.grid, rows = g.length, cols = g[0].length, T = 96, cv = document.getElementById("board");
+    cv.width = cols * T; cv.height = rows * T; var ctx = cv.getContext("2d");
+    var isWall = function (r, c) { return r >= 0 && r < rows && c >= 0 && c < cols && g[r][c] === "wall"; };
+    var jobs = [], cache = {};
+    function img(name) { if (!cache[name]) { var im = new Image(); im.src = "tiles/" + name + ".png"; cache[name] = im; } return cache[name]; }
+    for (var r = 0; r < rows; r++) for (var c = 0; c < cols; c++) {
+      var t = g[r][c], x = c * T, y = r * T;
+      if (t === "wall") {
+        var j = (isWall(r - 1, c) ? 1 : 0) | (isWall(r, c + 1) ? 2 : 0) | (isWall(r + 1, c) ? 4 : 0) | (isWall(r, c - 1) ? 8 : 0);
+        jobs.push([img("wall_j" + j + "_o" + (r % 2)), x, y]);
+      } else {
+        var s = (isWall(r - 1, c) ? 1 : 0) | (isWall(r, c - 1) ? 2 : 0);
+        jobs.push([img("floor_s" + s), x, y]);
+        if (t === "playerStart") jobs.push([img("hero"), x, y]);
+        else if (t === "timedSwitch") jobs.push([img("timedSwitch_" + (lv.timers[r + "," + c] || 1)), x, y]);
+        else if (t !== "empty") jobs.push([img(t), x, y]);
+      }
+    }
+    var names = Object.keys(cache), left = names.length;
+    function paint() { jobs.forEach(function (jb) { if (jb[0].complete && jb[0].naturalWidth) ctx.drawImage(jb[0], jb[1], jb[2], T, T); }); }
+    names.forEach(function (n) { var im = cache[n]; var done = function () { if (--left === 0) paint(); };
+      if (im.complete) done(); else { im.onload = done; im.onerror = done; } });
+    document.getElementById("boardwrap").hidden = false;
+    document.getElementById("island").style.display = "none";
+  }
+  var lv = code ? decodeLevel(code) : null;
+  if (lv) drawBoard(lv);
+
   copyBtn.addEventListener("click", function () {
     var done = function () { copyBtn.textContent = "Copied! Now open Pathfinder"; };
     if (navigator.clipboard) navigator.clipboard.writeText(code).then(done, function () { fallback(); });
