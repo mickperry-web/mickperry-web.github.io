@@ -1,0 +1,13 @@
+{
+  "applinks": {
+    "apps": [],
+    "details": [
+      {
+        "appIDs": ["3SA38DXC35.com.perrygames.Pathfinder-v5"],
+        "appID": "3SA38DXC35.com.perrygames.Pathfinder-v5",
+        "components": [ { "/": "/pathfinder/play/*", "comment": "Pathfinder: a friend's shared level" } ],
+        "paths": ["/pathfinder/play/*"]
+      }
+    ]
+  }
+}
