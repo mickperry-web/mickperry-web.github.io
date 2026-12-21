@@ -77,16 +77,32 @@
   var APP_STORE_ID = "";
   var q = new URLSearchParams(location.search);
   var code = (q.get("c") || "").trim().toUpperCase();
-  var name = (q.get("n") || "").trim().slice(0, 40);
-  var best = parseInt(q.get("b") || "", 10);
-  if (name) document.getElementById("title").textContent = "Can you beat \u201C" + name + "\u201D?";
-  if (best > 0) document.getElementById("best").textContent = "My best is " + best + " moves.";
+  // The name and best score are read from the level code itself (see showLevelText below), never from the
+  // link's n= and b= text, so nobody can put their own words on this page by editing a link.
   var codeBox = document.getElementById("code"), copyBtn = document.getElementById("copy");
   if (/^PF1-/.test(code)) { codeBox.textContent = code; codeBox.style.display = ""; copyBtn.style.display = ""; }
   else { codeBox.style.display = "none"; copyBtn.style.display = "none"; }
   document.getElementById("get").href = APP_STORE_ID
     ? "https://apps.apple.com/app/id" + APP_STORE_ID
     : "https://apps.apple.com/search?term=" + encodeURIComponent("Pathfinder Brain Puzzle");
+
+  // The game's fixed level-name words (CreatorNames.swift, frozen as part of the PF1 format).
+  var ADJ = ["Golden","Windy","Silent","Ancient","Hidden","Misty","Sunny","Frozen","Crystal","Emerald","Ruby","Sapphire",
+    "Copper","Silver","Marble","Jade","Dusty","Stormy","Mighty","Gentle","Secret","Lucky","Brave","Clever","Sleepy",
+    "Whispering","Shining","Twisting","Floating","Painted","Royal","Wild","Starry","Moonlit","Blazing","Echoing","Tiny",
+    "Giant","Lost","Lonely","Rocky","Sandy","Leafy","Icy","Rainy","Breezy","Glowing","Humming","Dancing","Puzzling",
+    "Winding","Crooked","Narrow","Endless","Sacred","Mossy","Coral","Amber","Velvet","Thunder","Sunset","Morning",
+    "Clockwork","Merry"];
+  var NOUN = ["Sphinx","Canyon","Lagoon","Pyramid","Temple","Tower","Garden","Wall","Colossus","Lighthouse","Oasis","Dune",
+    "Citadel","Bridge","Palace","Maze","Harbor","Statue","Gate","Courtyard","Fountain","Obelisk","Terrace","Vault","Arena",
+    "Market","Desert","Valley","Summit","Glacier","Jungle","Reef","Volcano","Waterfall","River","Island","Cavern","Tunnel",
+    "Fortress","Ruins","Monument","Dome","Archway","Staircase","Pagoda","Mesa","Plateau","Meadow","Forest","Cliff","Bay",
+    "Peak","Spire","Sanctuary","Library","Observatory","Amphitheater","Aqueduct","Pavilion","Bazaar","Crossing",
+    "Labyrinth","Hideout","Kingdom"];
+  function showLevelText(lv) {
+    if (lv.name) document.getElementById("title").textContent = "Can you beat \u201C" + lv.name + "\u201D?";
+    if (lv.perfect > 0) document.getElementById("best").textContent = "My best is " + lv.perfect + " moves.";
+  }
 
   // ---- PF1 level code -> board (a JavaScript twin of the game's CreatorShareCode decoder) ----
   var PALETTE = ["empty","wall","playerStart","goal","star","block","iceBlock","laserTurretUp","laserTurretDown",
@@ -115,14 +131,15 @@
   function readPayload(bits) {
     var p = 0; function get(n) { if (p + n > bits.length) throw 1; var v = 0; for (var i = 0; i < n; i++) v = v * 2 + bits[p++]; return v; }
     var rows = get(4) + 3, cols = get(4) + 3, perfect = get(7); get(7); var flags = get(4);
-    if (flags & 8) throw 1; var fixed = !!(flags & 4); if (flags & 2) { get(6); get(6); }
+    if (flags & 8) throw 1; var fixed = !!(flags & 4); var adj = -1, noun = -1; if (flags & 2) { adj = get(6); noun = get(6); }
     var grid = [];
     for (var r = 0; r < rows; r++) { var row = []; for (var c = 0; c < cols; c++) { var i;
       if (fixed) i = get(5); else if (get(1) === 0) i = 0; else if (get(1) === 0) i = 1; else { i = get(5); if (i < 2) throw 1; }
       if (i >= PALETTE.length) throw 1; row.push(PALETTE[i]); } grid.push(row); }
     var timers = {};
     for (r = 0; r < rows; r++) for (c = 0; c < cols; c++) if (grid[r][c] === "timedSwitch") timers[r + "," + c] = get(5);
-    return { grid: grid, timers: timers, perfect: perfect };
+    return { grid: grid, timers: timers, perfect: perfect,
+      name: (ADJ[adj] && NOUN[noun]) ? ADJ[adj] + " " + NOUN[noun] : "" };
   }
 
   // ---- draw it with the game's own tile pictures (tiles/*.png, exported from the app) ----
@@ -153,7 +170,7 @@
     document.getElementById("island").style.display = "none";
   }
   var lv = code ? decodeLevel(code) : null;
-  if (lv) drawBoard(lv);
+  if (lv) { showLevelText(lv); drawBoard(lv); }
 
   copyBtn.addEventListener("click", function () {
     var done = function () { copyBtn.textContent = "Copied! Now open Pathfinder"; };
