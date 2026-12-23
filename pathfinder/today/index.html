@@ -18,18 +18,19 @@
 /* Safari's own bar: "Open" for people who have the game (straight to this level), "Get" for everyone else. */
 function PFBanner(url){var m=document.querySelector('meta[name="apple-itunes-app"]');if(!m){m=document.createElement("meta");m.name="apple-itunes-app";document.head.appendChild(m);}m.content="app-id=6850434167"+(url?", app-argument="+url:"");}
 PFBanner("");</script>
-<link rel="stylesheet" href="../play/page.css?v=1">
-<script src="../play/engine.js?v=1"></script>
-<script src="../play/page.js?v=1"></script>
+<link rel="stylesheet" href="../play/page.css?v=2">
+<script src="../play/engine.js?v=2"></script>
+<script src="../play/page.js?v=2"></script>
 </head>
 <body>
   <div class="logo">PATHFINDER</div>
   <h1 id="title">Can you solve this one?</h1>
   <p class="goalline" id="goalline">Puzzles across the Wonders of the World.</p>
-  <div id="play" hidden>
+  <div id="play" hidden><canvas id="sky" aria-hidden="true"></canvas>
     <div class="bar"><span id="moves"></span><span id="stars" role="img"></span></div>
     <div class="boardwrap">
       <canvas id="board" aria-label="The puzzle board: swipe to move"></canvas>
+      <div id="stamp" hidden><i></i><b>PERFECT!</b></div>
       <div id="result" hidden><div>
         <h2 id="rtitle"></h2><p id="rtext"></p>
         <a class="btn primary" id="rget" data-store href="#">Get the game, free</a>
@@ -42,7 +43,7 @@ PFBanner("");</script>
   </div>
   <div class="card" id="morecard" hidden><b>More puzzles from the videos</b><div class="more" id="more"></div></div>
   <div class="card">
-    <div class="app"><img src="../play/icon.png" alt=""><div><b>Pathfinder: Brain Puzzle</b><span>Nearly 200 levels, and you can build your own and dare a friend. Free on iPhone.</span></div></div>
+    <div class="app"><img src="../play/icon.png" alt=""><div><b>Pathfinder: Brain Puzzle</b><span>Get all 3 stars in the shortest path to the finish line. Create your own levels to share. Free on iPhone.</span></div></div>
     <a class="btn primary" data-store href="#">Get it on the App Store</a>
     <a class="btn" data-google href="#" hidden>Get it on Google Play</a>
   </div>
