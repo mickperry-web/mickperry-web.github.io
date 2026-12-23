@@ -71,17 +71,21 @@
     var A = window.AudioContext || window.webkitAudioContext; if (!A || ac) return;
     try { ac = new A(); out = ac.createGain(); out.gain.value = .9; out.connect(ac.destination); } catch (e) { ac = null; return; }
     fetch(BASE + "sfx.m4a?v=4").then(function (r) { return r.arrayBuffer(); }).then(function (b) { ac.decodeAudioData(b, function (t) {
-      var d = t.getChannelData(0), n = Math.floor(t.sampleRate * .48), i = 0; while (i < n && Math.abs(d[i]) < .1) i++; lag = i < n ? i / t.sampleRate - .3 : 0; tape = t; }, function () {}); }).catch(function () {});
+      var d = t.getChannelData(0), n = Math.floor(t.sampleRate * .48), i = 0; while (i < n && Math.abs(d[i]) < .1) i++; lag = i < n ? i / t.sampleRate - .3 : 0; tape = t; }, function () {}); }).catch(function () {}).then(loadTune);
     ac.onstatechange = function () { showQuiet(); startTune(); };
     ["pointerdown", "keydown"].forEach(function (n) { $("sound").addEventListener(n, function () { wasSilent = quiet || ac.state !== "running"; }, true); });
     document.addEventListener("visibilitychange", function () { if (document.hidden) ac.suspend(); else if (!quiet && tuneOn) ac.resume(); });
     ["pointerdown", "pointerup", "touchend", "click", "keydown"].forEach(function (n) { document.addEventListener(n, function () { if (!quiet && ac.state !== "running") ac.resume(); }, true); });
   }
-  // The theme tune, very quietly under the game. It is only fetched once someone starts playing with sound on.
+  // The theme tune, quietly under the game. It is fetched and unpacked while the page waits, so it starts on the first tap.
+  var tuneTape = null, tuneAsked = false;
+  function loadTune() {
+    if (tuneAsked || quiet || !ac) return; tuneAsked = true;
+    fetch(BASE + "theme.m4a?v=6").then(function (r) { return r.arrayBuffer(); }).then(function (b) { ac.decodeAudioData(b, function (t) { tuneTape = t; startTune(); }, function () {}); }).catch(function () { tuneAsked = false; });
+  }
   function startTune() {
-    if (tuneOn || quiet || !ac || ac.state !== "running") return; tuneOn = true;
-    fetch(BASE + "theme.m4a?v=5").then(function (r) { return r.arrayBuffer(); }).then(function (b) { ac.decodeAudioData(b, function (t) {
-      var n = ac.createBufferSource(); tune = ac.createGain(); tune.gain.value = 0; n.buffer = t; n.loop = true; n.connect(tune); tune.connect(ac.destination); n.start(); tune.gain.setTargetAtTime(TUNE, ac.currentTime, .8); }, function () {}); }).catch(function () { tuneOn = false; });
+    if (tuneOn || quiet || !ac || ac.state !== "running") return; if (!tuneTape) return loadTune(); tuneOn = true;
+    var n = ac.createBufferSource(); tune = ac.createGain(); tune.gain.value = 0; n.buffer = tuneTape; n.loop = true; n.loopStart = .2; n.loopEnd = 52.7; n.connect(tune); tune.connect(ac.destination); n.start(); tune.gain.setTargetAtTime(TUNE, ac.currentTime, .05);
   }
   function dipTune() { if (!tune) return; tune.gain.setTargetAtTime(TUNE * .25, ac.currentTime, .1); tune.gain.setTargetAtTime(TUNE, ac.currentTime + 2.6, .8); }
   function snd(name) {
