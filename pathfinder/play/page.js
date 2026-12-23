@@ -351,13 +351,32 @@
     if (first === true) { intro = now(); busy = true; bolt(game.player, game.player, .4, true); at(.75, function () { busy = false; if (queue.length) swipe(queue.shift()); }); } else intro = -9;
     asleep = false; next(); }
 
+  // ---- fit a phone's screen ----
+  // Apple's App Store banner (iPhone Safari only) covers about 75 points and is not counted in the height Safari reports,
+  // and Safari's floating buttons sit about 23 points lower than that height. So with the banner there are 52 fewer.
+  var UA = navigator.userAgent || "", SAFARI = /iPhone/.test(UA) && /Version\/[\d.]+.*Safari/.test(UA) && !/CriOS|FxiOS|EdgiOS|GSA|Instagram|FBAN|FBAV|TikTok|musical_ly|Bytedance/i.test(UA), bannerGone = false;
+  function fitPhone() {
+    if (!lv || !game) return; var room = window.innerHeight - (SAFARI && !bannerGone ? 52 : 0), high = Math.min(window.innerWidth - 26, 430) * game.h / game.w;
+    document.documentElement.style.setProperty("--room", room + "px");
+    document.body.classList.toggle("tight", window.innerWidth < 820 && high + 269 > room); wake();
+  }
+  window.addEventListener("resize", function () { if (window.scrollY < 2) fitPhone(); });
+  // ?measure shows the numbers the page can see, to find out what changes when the banner is closed
+  if (/[?&]measure/.test(location.search)) document.addEventListener("DOMContentLoaded", function () {
+    var box = document.createElement("pre"), last = "", rows = []; box.style.cssText = "position:fixed;left:14px;top:150px;margin:0;padding:6px;font:700 11px/1.3 Menlo,monospace;text-align:left;background:rgba(255,255,255,.93);color:#000;z-index:99;pointer-events:none"; document.body.appendChild(box);
+    function unit(u) { var d = document.createElement("div"); d.style.cssText = "position:fixed;visibility:hidden;top:0;height:100" + u; document.body.appendChild(d); var h = Math.round(d.getBoundingClientRect().height); d.remove(); return h; }
+    function show(x) { rows.push(x); rows = rows.slice(-12); box.textContent = rows.join("\n"); }
+    setInterval(function () { var v = window.visualViewport || {}, t = "in " + innerHeight + " vv " + Math.round(v.height) + "/" + Math.round(v.offsetTop) + " out " + outerHeight + " s" + unit("svh") + " d" + unit("dvh") + " l" + unit("lvh") + " y" + Math.round(scrollY) + " sy" + screenY; if (t !== last) { last = t; show(t); } }, 400);
+    document.addEventListener("touchend", function (e) { var t = e.changedTouches[0]; show("touch page " + Math.round(t.clientY) + " screen " + Math.round(t.screenY)); }, { passive: true, capture: true });
+  });
+
   window.PFLoad = function (text) {
     var c = tidy(text), l = c ? decodeLevel(c) : null; if (!l) return false;
     code = c; lv = l; game = new window.PathfinderGame(l.grid, l.timers); cv = $("board"); ctx = cv.getContext("2d"); sky = $("sky"); sctx = sky.getContext("2d"); loadSound(); showQuiet(); $("sound").onclick = flipQuiet;
     cv.width = game.w * T; cv.height = game.h * T; cv.style.aspectRatio = game.w + " / " + game.h;
     document.documentElement.style.setProperty("--ratio", game.w / game.h);
     $("title").textContent = l.name || "Can you beat it?"; $("goalline").textContent = "3 stars, then the finish. Perfect: " + l.perfect + " moves";
-    $("play").hidden = false; document.body.classList.add("ready"); restart(true); return true;
+    $("play").hidden = false; document.body.classList.add("ready"); fitPhone(); restart(true); return true;
   };
   window.PFLink = function () { return PLAY + "?c=" + code.replace(/^PF1-/, "").replace(/-/g, ""); };
 

@@ -45,16 +45,16 @@ h1{font-size:1.35rem;margin:.1rem 0 0;line-height:1.2}
 .app{display:flex;gap:.8rem;align-items:center;text-align:left}.app img{width:64px;height:64px;border-radius:15px;border:2px solid #2b334d}.app b{font-size:1.1rem}.app span{display:block;font-size:.92rem}
 .more{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:center;margin-top:.6rem}.more button{width:auto;margin:0;padding:.5rem .8rem;font-size:.92rem}.more button.sel{background:#2b334d;color:#fff}
 .muted{font-size:.85rem;opacity:.8;margin-top:1.2rem}.muted a{color:inherit}
-/* Everything on one screen: the app card sits beside the board on a computer, and becomes a slim strip on a phone. */
-.short,.app .short{display:none}
+/* Everything on one screen. Computer: the app card sits beside the board. Phone: no card, a small Get the game button by the arrows. */
+#getit{display:none}
 @media (min-width:820px){
 .card,.muted{position:absolute;left:calc(50% + min(215px,(100vh - 21.5rem)/2*var(--ratio)) + 2.2rem);width:17rem;margin:0}
 .card{top:9rem}.others{top:27.2rem;padding:.6rem}.others .more{margin-top:.35rem}.muted{top:25.1rem}body{padding-bottom:0}}
 @media (max-width:819px){
+body{min-height:100svh}#play{width:min(100%,430px,calc((var(--room,100vh) - 14.1rem)*var(--ratio)))}
 .under{position:relative;height:0;top:-6.65rem;margin:0;justify-content:space-between;align-items:flex-start;padding:0 .4rem}
-.under #restart,.under #sound{height:2.7rem}
-.long,.app .long{display:none}.short,.app .short{display:block}
-.card{display:flex;align-items:center;gap:.6rem;margin-top:.7rem;padding:.4rem .5rem;border-radius:16px;box-shadow:0 3px 0 rgba(43,51,77,.25)}
-.app{gap:.5rem;flex:1;min-width:0}.app img{width:40px;height:40px;border-radius:10px}.app b{font-size:.9rem;line-height:1.15;display:block}.app span{font-size:.8rem}
-.others{display:block;margin-top:.6rem;padding:.6rem}.card .btn{width:auto;margin:0;padding:.55rem .8rem;font-size:.95rem}
-.muted{margin:.35rem 0 0;font-size:.72rem}body{padding-bottom:0}}
+#restart,#sound{height:2.7rem}#sound{position:absolute;left:.4rem;top:3.5rem}
+#getit{display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:5.4rem;height:2.7rem;font:900 .92rem/1.05 ui-rounded,system-ui;color:#fff;background:#ff7a4d;border:3px solid #2b334d;border-radius:13px;box-shadow:0 3px 0 #2b334d;text-decoration:none}
+.card{display:none}.others{display:block;margin-top:2.4rem;padding:.6rem}.muted{margin:1.1rem 0 0;font-size:.72rem}body{padding-bottom:0}
+/* Apple's App Store banner is showing: it already names the game, so the logo makes way for it */
+.tight .logo{display:none}.tight h1{margin-top:0}.tight .goalline{margin-bottom:.35rem}.tight .bar{margin-bottom:.35rem}.tight .pad{margin-top:.65rem}}

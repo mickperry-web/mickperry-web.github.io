@@ -18,9 +18,9 @@
 /* Safari's own bar: "Open" for people who have the game (straight to this level), "Get" for everyone else. */
 function PFBanner(url){var m=document.querySelector('meta[name="apple-itunes-app"]');if(!m){m=document.createElement("meta");m.name="apple-itunes-app";document.head.appendChild(m);}m.content="app-id=6850434167"+(url?", app-argument="+url:"");}
 PFBanner("");</script>
-<link rel="stylesheet" href="../play/page.css?v=9">
-<script src="../play/engine.js?v=9"></script>
-<script src="../play/page.js?v=9"></script>
+<link rel="stylesheet" href="../play/page.css?v=10">
+<script src="../play/engine.js?v=10"></script>
+<script src="../play/page.js?v=10"></script>
 </head>
 <body>
   <div class="logo">PATHFINDER</div>
@@ -39,11 +39,11 @@ PFBanner("");</script>
       </div></div>
     </div>
     <div class="pad"><button id="bU" type="button" aria-label="Up">↑</button><button id="bL" type="button" aria-label="Left">←</button><button id="bD" type="button" aria-label="Down">↓</button><button id="bR" type="button" aria-label="Right">→</button></div>
-    <div class="under"><button id="restart" type="button">Restart</button><button id="sound" type="button"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#2b334d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 18.5v-13L7.500 9.5z" fill="#2b334d"/><path class="on" d="M15.500 9a4.500 4.500 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/><path class="no" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button></div>
+    <div class="under"><button id="restart" type="button">Restart</button><button id="sound" type="button"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#2b334d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 18.5v-13L7.500 9.5z" fill="#2b334d"/><path class="on" d="M15.500 9a4.500 4.500 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/><path class="no" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button><a id="getit" data-store href="#">Get the<br>game</a></div>
   </div>
   <div class="card">
-    <div class="app"><img src="../play/icon.png" alt=""><div><b>Pathfinder: Brain Puzzle</b><span class="long">Get all 3 stars in the shortest path to the finish line. Create your own levels to share. Free on iPhone.</span><span class="short">Free on iPhone</span></div></div>
-    <a class="btn primary" data-store href="#" aria-label="Get it on the App Store"><span class="long">Get it on the App Store</span><span class="short">Get the game</span></a>
+    <div class="app"><img src="../play/icon.png" alt=""><div><b>Pathfinder: Brain Puzzle</b><span>Get all 3 stars in the shortest path to the finish line. Create your own levels to share. Free on iPhone.</span></div></div>
+    <a class="btn primary" data-store href="#">Get it on the App Store</a>
     <a class="btn" data-google href="#" hidden>Get it on Google Play</a>
   </div>
   <div class="card others" id="morecard" hidden><b>More puzzles from the videos</b><div class="more" id="more"></div></div>
