@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Can you solve this one? Pathfinder</title>
+<meta name="description" content="The puzzle from the video. Play it right here, free.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Pathfinder">
+<meta property="og:title" content="Can you solve this one? Pathfinder">
+<meta property="og:description" content="The puzzle from the video. Play it right here, free.">
+<meta property="og:image" content="https://mickperry-web.github.io/pathfinder/play/preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="apple-touch-icon" href="../play/icon.png">
+<script>window.PF_BASE="../play/";
+/* Safari's own bar: "Open" for people who have the game (straight to this level), "Get" for everyone else. */
+function PFBanner(url){var m=document.querySelector('meta[name="apple-itunes-app"]');if(!m){m=document.createElement("meta");m.name="apple-itunes-app";document.head.appendChild(m);}m.content="app-id=6850434167"+(url?", app-argument="+url:"");}
+PFBanner("");</script>
+<link rel="stylesheet" href="../play/page.css?v=1">
+<script src="../play/engine.js?v=1"></script>
+<script src="../play/page.js?v=1"></script>
+</head>
+<body>
+  <div class="logo">PATHFINDER</div>
+  <h1 id="title">Can you solve this one?</h1>
+  <p class="goalline" id="goalline">Puzzles across the Wonders of the World.</p>
+  <div id="play" hidden>
+    <div class="bar"><span id="moves"></span><span id="stars" role="img"></span></div>
+    <div class="boardwrap">
+      <canvas id="board" aria-label="The puzzle board: swipe to move"></canvas>
+      <div id="result" hidden><div>
+        <h2 id="rtitle"></h2><p id="rtext"></p>
+        <a class="btn primary" id="rget" data-store href="#">Get the game, free</a>
+        <button class="btn" id="again" type="button">Try again</button>
+        <button class="btn" id="dare" type="button">Dare a friend</button>
+      </div></div>
+    </div>
+    <div class="pad"><button id="bU" type="button" aria-label="Up">↑</button><button id="bL" type="button" aria-label="Left">←</button><button id="bD" type="button" aria-label="Down">↓</button><button id="bR" type="button" aria-label="Right">→</button></div>
+    <button id="restart" type="button">Restart</button>
+  </div>
+  <div class="card" id="morecard" hidden><b>More puzzles from the videos</b><div class="more" id="more"></div></div>
+  <div class="card">
+    <div class="app"><img src="../play/icon.png" alt=""><div><b>Pathfinder: Brain Puzzle</b><span>Nearly 200 levels, and you can build your own and dare a friend. Free on iPhone.</span></div></div>
+    <a class="btn primary" data-store href="#">Get it on the App Store</a>
+    <a class="btn" data-google href="#" hidden>Get it on Google Play</a>
+  </div>
+  <p class="muted"><a href="../">Support</a> · <a href="../privacy.html">Privacy</a></p>
+  <script>
+    // The puzzles from the videos. Each appears on its day (UK date); the newest one opens first.
+    var PUZZLES = [
+      ["2026-12-23", "8H441GV0B3E886AS9JP5DCS0CWS1RKC1B4GDZ9JKVV3FYG421EZ2"],
+      ["2026-12-25", "48F29HTB5S67RP9KCNJ43JAGRN07JGCRA05"],
+      ["2026-12-27", "48H2SJJXJ32CPPBJPGTRS67PCG4N54QFK1XEV"],
+      ["2026-12-29", "48M31N4NJWBJQ249HXDDK4S34SB7TA7BFSGQMK"]
+    ];
+    var today = new Date().toLocaleDateString("en-CA", { timeZone: "Europe/London" });
+    var out = PUZZLES.filter(function (p, i) { return i === 0 || p[0] <= today; }).reverse(), box = document.getElementById("more");
+    function open(code) { PFLoad(code); PFBanner(PFLink()); [].forEach.call(box.children, function (b) { b.classList.toggle("sel", b.dataset.c === code); }); }
+    out.forEach(function (p) { var b = document.createElement("button"); b.className = "btn"; b.type = "button"; b.dataset.c = p[1];
+      b.textContent = PFDecode(p[1]).name; b.onclick = function () { open(p[1]); scrollTo(0, 0); }; box.appendChild(b); });
+    document.getElementById("morecard").hidden = out.length < 2; open(out[0][1]);
+  </script>
+</body>
+</html>
