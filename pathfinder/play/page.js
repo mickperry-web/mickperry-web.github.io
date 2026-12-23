@@ -72,7 +72,8 @@
     try { ac = new A(); out = ac.createGain(); out.gain.value = .9; out.connect(ac.destination); } catch (e) { ac = null; return; }
     fetch(BASE + "sfx.m4a?v=4").then(function (r) { return r.arrayBuffer(); }).then(function (b) { ac.decodeAudioData(b, function (t) {
       var d = t.getChannelData(0), n = Math.floor(t.sampleRate * .48), i = 0; while (i < n && Math.abs(d[i]) < .1) i++; lag = i < n ? i / t.sampleRate - .3 : 0; tape = t; }, function () {}); }).catch(function () {});
-    ac.onstatechange = startTune;
+    ac.onstatechange = function () { showQuiet(); startTune(); };
+    ["pointerdown", "keydown"].forEach(function (n) { $("sound").addEventListener(n, function () { wasSilent = quiet || ac.state !== "running"; }, true); });
     document.addEventListener("visibilitychange", function () { if (document.hidden) ac.suspend(); else if (!quiet && tuneOn) ac.resume(); });
     ["pointerdown", "pointerup", "touchend", "click", "keydown"].forEach(function (n) { document.addEventListener(n, function () { if (!quiet && ac.state !== "running") ac.resume(); }, true); });
   }
@@ -90,8 +91,10 @@
   }
   function play(name) { var m = SFX[name], n = ac.createBufferSource(), g = ac.createGain(); n.buffer = tape; n.connect(g); g.connect(out); n.start(0, Math.max(0, m[0] + lag), m[1]); if (name === "ice_glide_A") glide = g; }
   function hushGlide() { if (glide && ac) { glide.gain.setTargetAtTime(0, ac.currentTime, .03); glide = null; } }
-  function showQuiet() { var b = $("sound"); b.classList.toggle("off", quiet); b.setAttribute("aria-label", quiet ? "Turn sound on" : "Turn sound off"); }
-  function flipQuiet() { quiet = !quiet; try { localStorage.setItem("pf-quiet", quiet ? "1" : "0"); } catch (e) {} showQuiet(); if (!quiet) snd("tap_soft"); else if (ac) ac.suspend(); }
+  // iPhone Safari only allows sound after a tap, not a swipe. Until then the speaker shows as off and pulses, and tapping it turns the sound on.
+  var wasSilent = null;
+  function showQuiet() { var b = $("sound"), wait = !quiet && !!ac && ac.state !== "running"; b.classList.toggle("off", quiet || wait); b.classList.toggle("wait", wait); b.setAttribute("aria-label", quiet || wait ? "Turn sound on" : "Turn sound off"); }
+  function flipQuiet() { var on = wasSilent === null ? quiet : wasSilent; wasSilent = null; quiet = !on; try { localStorage.setItem("pf-quiet", quiet ? "1" : "0"); } catch (e) {} if (on) { if (ac && ac.state !== "running") ac.resume(); snd("tap_soft"); } else if (ac) ac.suspend(); showQuiet(); }
 
   // ---- the board and its animations: the same shapes and timings as the game ----
   var GLIDE = 0.225, STEP = 0.07, ICE = 0.105, FLASH = 0.39, INK = "#2b334d";

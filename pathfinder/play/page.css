@@ -45,6 +45,7 @@ h1{font-size:1.35rem;margin:.1rem 0 0;line-height:1.2}
 .app{display:flex;gap:.8rem;align-items:center;text-align:left}.app img{width:64px;height:64px;border-radius:15px;border:2px solid #2b334d}.app b{font-size:1.1rem}.app span{display:block;font-size:.92rem}
 .more{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:center;margin-top:.6rem}.more button{width:auto;margin:0;padding:.5rem .8rem;font-size:.92rem}.more button.sel{background:#2b334d;color:#fff}
 .muted{font-size:.85rem;opacity:.8;margin-top:1.2rem}.muted a{color:inherit}
+#sound.wait{animation:nudge 1.5s ease-in-out infinite}@keyframes nudge{50%{transform:scale(1.12);background:#ffe08a}}@media (prefers-reduced-motion:reduce){#sound.wait{animation:none;background:#ffe08a}}
 /* Everything on one screen. Computer: the app card sits beside the board. Phone: no card, a small Get the game button by the arrows. */
 #getit{display:none}
 @media (min-width:820px){
