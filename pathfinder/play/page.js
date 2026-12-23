@@ -95,7 +95,7 @@
     fx = fx.filter(function (f) { return t < f.t0 + f.dur; });
     draw();
     var moving = later.length || fx.length || movers.length || hero !== "stand" || view.pits.size || Object.keys(view.timers).length || t < intro + 1.6 ||
-      Object.keys(doors).some(function (k) { return doors[k].v !== doors[k].to; });
+      Object.keys(doors).some(function (k) { return doors[k].v !== doors[k].to; }) || Object.keys(caps).some(function (k) { return caps[k].v !== caps[k].to; });
     if (moving) next(); else asleep = true;
   }
 
@@ -186,9 +186,10 @@
         img(ctx, "floor_s" + ((wall(r - 1, c) ? 1 : 0) | (wall(r, c - 1) ? 2 : 0)), x, y);
         if (view.pits.has(p)) pit(p, x, y, t);
         else if (tile === "star") { if (view.stars.has(p)) img(ctx, "star", x, y); }
-        else if (tile === "timedSwitch") { img(ctx, "timedSwitch_" + Math.max(1, Math.min(20, view.timers[p] || lv.timers[r + "," + c] || 1)), x, y);
+        else if (tile === "timedSwitch") { button(tile, p, x, y, t, view.timers[p] > 0, view.timers[p] || lv.timers[r + "," + c] || 1);
           if (view.timers[p]) { ctx.lineWidth = T * .09; ctx.strokeStyle = "rgba(0,0,0,.22)"; oval(ctx, x + T / 2, y + T / 2, T * .4, T * .4); ctx.stroke(); ctx.lineCap = "round"; ctx.strokeStyle = view.timers[p] <= 1 ? "#e8402a" : "#fff";
             ctx.beginPath(); ctx.arc(x + T / 2, y + T / 2, T * .4, -Math.PI / 2, -Math.PI / 2 + 6.283 * view.timers[p] / (lv.timers[r + "," + c] || 1)); ctx.stroke(); } }
+        else if (tile === "button" || tile === "button2") button(tile, p, x, y, t, view.player === p || view.blocks.has(p) || view.ice.has(p));
         else if (DOOR[tile]) slide(tile, x, y, doorOpen(DOOR[tile], view[DOOR[tile]]), t);
         else if (PAIR2[tile] && shutGate(p)) img(ctx, "wall_j0_o" + (r % 2), x, y);
         else if (tile !== "empty") img(ctx, tile, x, y);
@@ -217,6 +218,19 @@
   var PAIR2 = { teleporterA1: "teleporterB1", teleporterB1: "teleporterA1", teleporterA2: "teleporterB2", teleporterB2: "teleporterA2" }, cvBlank = document.createElement("canvas"); cvBlank.width = cvBlank.height = 1;
   function shutGate(p) { var want = PAIR2[game.base[p]], ex = []; game.base.forEach(function (t, i) { if (t === want) ex.push(i); }); return ex.length && ex.every(function (q) { return view.blocks.has(q) || view.ice.has(q); }); }
   function layer(z, t) { fx.forEach(function (f) { if (f.z === z && t >= f.t0) f.draw(z === 3 ? sctx : ctx, t - f.t0, clamp((t - f.t0) / f.dur)); }); }
+  // A button: the coloured cap sinks onto its dark base, and darkens, while anything stands on it.
+  var CAP = { button: ["#79aff5", "#2f78e0", "#17428a"], button2: ["#7bd88e", "#37a852", "#1f6b33"], timedSwitch: ["#ffcb6e", "#ff9a1f", "#c4620a"] }, caps = {};
+  function mix(a, b, k) { function n(h, i) { return parseInt(h.substr(1 + i * 2, 2), 16); } return "rgb(" + [0, 1, 2].map(function (i) { return Math.round(n(a, i) + (n(b, i) - n(a, i)) * k); }) + ")"; }
+  function rr(x, y, w, h, q) { ctx.beginPath(); ctx.moveTo(x + q, y); ctx.arcTo(x + w, y, x + w, y + h, q); ctx.arcTo(x + w, y + h, x, y + h, q); ctx.arcTo(x, y + h, x, y, q); ctx.arcTo(x, y, x + w, y, q); ctx.closePath(); }
+  function button(tile, p, x, y, t, down, n) {
+    var s = caps[p] || (caps[p] = { v: down ? 1 : 0, to: down ? 1 : 0, from: 0, t: 0 }), to = down ? 1 : 0; if (s.to !== to) { s.from = s.v; s.to = to; s.t = t; }
+    if (s.v !== s.to) { var q = clamp((t - s.t) / .1); s.v = q >= 1 ? s.to : s.from + (s.to - s.from) * (1 - (1 - q) * (1 - q)); }
+    var k = s.v, c = CAP[tile], w = T * .66, h = T * .56, bx = x + T * .17, by = y + T * (.185 + .06 * k);
+    ctx.save(); ctx.fillStyle = "rgba(43,51,77,.85)"; rr(x + T * .17, y + T * .22, T * .66, T * .62, T * .16); ctx.fill();
+    var g = ctx.createLinearGradient(0, by, 0, by + h); g.addColorStop(0, mix(c[0], c[1], k)); g.addColorStop(1, mix(c[1], c[2], k)); rr(bx, by, w, h, T * .15); ctx.fillStyle = g; ctx.fill();
+    ctx.lineWidth = T * .04; ctx.strokeStyle = INK; ctx.stroke(); ctx.fillStyle = "rgba(255,255,255," + .55 * (1 - k) + ")"; oval(ctx, bx + w * .33, by + h * .21, w * .17, h * .09); ctx.fill();
+    if (n) { ctx.font = "900 " + T * (n >= 10 ? .34 : .4) + "px ui-rounded, 'SF Pro Rounded', system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round"; ctx.lineWidth = T * .055; ctx.strokeStyle = INK; ctx.strokeText(n, x + T / 2, by + h * .53); ctx.fillStyle = "#fff"; ctx.fillText(n, x + T / 2, by + h * .53); }
+    ctx.restore(); }
   var dots = {};
   function pit(p, x, y, t) { ctx.fillStyle = "#000"; ctx.fillRect(x, y, T, T); var D = dots[p] || (dots[p] = [0, 1, 2].map(function () { return [Math.random(), Math.random(), Math.random() * 6.283]; })); ctx.fillStyle = "#fff";
     D.forEach(function (d) { function tri(v) { v = ((v % 2) + 2) % 2; return v > 1 ? 2 - v : v; } var s = t / 1.5; ctx.fillRect(x + 2 + tri(d[0] + Math.cos(d[2]) * s) * (T - 6), y + 2 + tri(d[1] + Math.sin(d[2]) * s) * (T - 6), 4, 4); }); }
@@ -232,7 +246,7 @@
   var CONF = ["#ff7a4d", "#ffd24a", "#2fb6b0", "#5fc06a", "#ffffff"];
   function drawHero(t) {
     var x = X(view.player), y = Y(view.player), im = outlinedHero(), k = t - heroT; if (im.tagName === "IMG" && !ok(im)) return;
-    if (hero === "stand") { var a = clamp((t - intro - .42) / .15); if (!a) return; halo(ctx, x, y, a); img(ctx, im, x, y, 1, 1, 0, a); return; }
+    if (hero === "stand") { var a = clamp((t - intro - .42) / .15); if (!a) return; halo(ctx, x, y, CAP[game.base[view.player]] ? a * .4 : a); img(ctx, im, x, y, 1, 1, 0, a); return; }
     if (hero === "slump") { halo(ctx, x, y, 1); ctx.save(); ctx.translate(x + T / 2, y + T * 1.05); ctx.rotate(Math.sin(k * 2.2) * 5 * Math.PI / 180); ctx.scale(1.04, .92); ctx.drawImage(im, -T / 2, -T, T, T); ctx.restore(); return; }
     ctx.save(); ctx.beginPath(); ctx.rect(x, y, T, T); ctx.clip();
     for (var i = 0; i < 14; i++) { var h = Math.sin(i * 12.9898) * 43758.5453, f = h - Math.floor(h), sp = .35 + .4 * (Math.sin(i * 4.7) * .5 + .5), fl = (k * sp + i * .19) % 1;
@@ -295,7 +309,7 @@
     $("result").className = win ? "win" : "lose"; $("dare").hidden = !win; $("rget").hidden = !win;
     at(wait, function () { $("result").hidden = false; $("stamp").hidden = true; });
   }
-  function restart(first) { runId++; game.reset(); moves = got = shown = shownNext = 0; over = busy = false; queue = []; movers = []; fx = []; later = []; bumps = {}; hero = "stand"; view = snap();
+  function restart(first) { runId++; game.reset(); moves = got = shown = shownNext = 0; over = busy = false; queue = []; movers = []; fx = []; later = []; bumps = {}; caps = {}; hero = "stand"; view = snap();
     doors = { d1: { v: view.d1 ? 1 : 0, to: view.d1 ? 1 : 0 }, d2: { v: view.d2 ? 1 : 0, to: view.d2 ? 1 : 0 }, tdoor: { v: 0, to: 0 } };
     $("result").hidden = true; $("stamp").hidden = true; $("stars").innerHTML = "<i>★</i><i>★</i><i>★</i>"; hud();
     if (first === true) { intro = now(); busy = true; bolt(game.player, game.player, .4, true); at(.75, function () { busy = false; if (queue.length) swipe(queue.shift()); }); } else intro = -9;
