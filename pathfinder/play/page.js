@@ -418,7 +418,7 @@
     ["U", "D", "L", "R"].forEach(function (d) { $("b" + d).onclick = function () { swipe(d); }; });
     addEventListener("keydown", function (e) { var d = { ArrowUp: "U", ArrowDown: "D", ArrowLeft: "L", ArrowRight: "R" }[e.key]; if (d && game) { e.preventDefault(); swipe(d); } });
     // Swipe anywhere on the screen, as in the game. Only the box of other puzzles below still scrolls.
-    var s = null, swiped = false, free = function (t) { return !game || !t.closest || !!t.closest(".others,.card,.muted,#result") || (window.scrollY > 4 && t.id !== "board"); };
+    var s = null, swiped = false, free = function (t) { return !game || !t.closest || !!t.closest("#pick,.others,.card,.muted,#result") || (window.scrollY > 4 && t.id !== "board"); };
     document.addEventListener("pointerdown", function (e) { swiped = false; s = e.isPrimary === false || free(e.target) ? null : [e.clientX, e.clientY]; });
     document.addEventListener("pointermove", function (e) { if (!s || e.isPrimary === false) return; var dx = e.clientX - s[0], dy = e.clientY - s[1];
       if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return; s = null; swiped = true; swipe(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "R" : "L") : (dy > 0 ? "D" : "U")); });

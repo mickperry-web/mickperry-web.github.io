@@ -18,12 +18,13 @@
 /* Safari's own bar: "Open" for people who have the game (straight to this level), "Get" for everyone else. */
 function PFBanner(url){var m=document.querySelector('meta[name="apple-itunes-app"]');if(!m){m=document.createElement("meta");m.name="apple-itunes-app";document.head.appendChild(m);}m.content="app-id=6850434167"+(url?", app-argument="+url:"");}
 PFBanner("");</script>
-<link rel="stylesheet" href="../play/page.css?v=15">
-<script src="../play/engine.js?v=15"></script>
-<script src="../play/page.js?v=15"></script>
+<link rel="stylesheet" href="../play/page.css?v=16">
+<script src="../play/engine.js?v=16"></script>
+<script src="../play/page.js?v=16"></script>
 </head>
 <body>
   <div class="logo">PATHFINDER</div>
+  <div id="pick" hidden><p>Which video did you see?</p><div id="picks"></div></div>
   <h1 id="title">Can you solve this one?</h1>
   <p class="goalline" id="goalline">Puzzles across the Wonders of the World.</p>
   <div id="play" hidden><canvas id="sky" aria-hidden="true"></canvas>
@@ -46,24 +47,27 @@ PFBanner("");</script>
     <a class="btn primary" data-store href="#">Get it on the App Store</a>
     <a class="btn" data-google href="#" hidden>Get it on Google Play</a>
   </div>
-  <div class="card others" id="morecard" hidden><b>More puzzles from the videos</b><div class="more" id="more"></div></div>
   <p class="muted"><a href="../">Support</a> · <a href="../privacy.html">Privacy</a></p>
   <script>
     // The puzzles from the videos. Each appears at its day and hour (UK time); the newest one opens first.
     var PUZZLES = [
-      ["2026-12-23 00", "8H441GV0B3E886AS9JP5DCS0CWS1RKC1B4GDZ9JKVV3FYG421EZ2"],
-      ["2026-12-23 19", "48H2STXAP4CDJWRCKB1MP9JWKC4V6CZG208N9"],
-      ["2026-12-24 08", "8H441GV0B3E886AS9JP5DCS0CWS1RKC1B4GDZ9JKVV3FYG421EZ2"],
-      ["2026-12-25 00", "48F29HTB5S67RP9KCNJ43JAGRN07JGCRA05"],
-      ["2026-12-27 00", "48H2SJJXJ32CPPBJPGTRS67PCG4N54QFK1XEV"],
-      ["2026-12-29 00", "48M31N4NJWBJQ249HXDDK4S34SB7TA7BFSGQMK"]
+      ["2026-12-23 00", "8H441GV0B3E886AS9JP5DCS0CWS1RKC1B4GDZ9JKVV3FYG421EZ2", "23 and 24 Dec", "2026-12-24"],
+      ["2026-12-23 19", "48H2STXAP4CDJWRCKB1MP9JWKC4V6CZG208N9", "23 Dec, 7pm", ""],
+      ["2026-12-24 08", "8H441GV0B3E886AS9JP5DCS0CWS1RKC1B4GDZ9JKVV3FYG421EZ2", "23 and 24 Dec", "2026-12-24"],
+      ["2026-12-25 00", "48F29HTB5S67RP9KCNJ43JAGRN07JGCRA05", "25 and 26 Dec", "2026-12-26"],
+      ["2026-12-27 00", "48H2SJJXJ32CPPBJPGTRS67PCG4N54QFK1XEV", "27 and 28 Dec", "2026-12-28"],
+      ["2026-12-29 00", "48M31N4NJWBJQ249HXDDK4S34SB7TA7BFSGQMK", "29 and 30 Dec", "2026-12-30"]
     ];
     var now = new Date(), today = now.toLocaleDateString("en-CA", { timeZone: "Europe/London" }) + " " + ("0" + parseInt(now.toLocaleTimeString("en-GB", { timeZone: "Europe/London", hour: "2-digit", hour12: false }), 10) % 24).slice(-2);
-    var out = PUZZLES.filter(function (p, i) { return i === 0 || p[0] <= today; }).reverse().filter(function (p, i, a) { return a.findIndex(function (q) { return q[1] === p[1]; }) === i; }), box = document.getElementById("more");
-    function open(code) { PFLoad(code); PFBanner(PFLink()); [].forEach.call(box.children, function (b) { b.classList.toggle("sel", b.dataset.c === code); }); }
-    out.forEach(function (p) { var b = document.createElement("button"); b.className = "btn"; b.type = "button"; b.dataset.c = p[1];
-      b.textContent = PFDecode(p[1]).name; b.onclick = function () { open(p[1]); scrollTo(0, 0); }; box.appendChild(b); });
-    document.getElementById("morecard").hidden = document.getElementById("morebtn").hidden = out.length < 2; open(out[0][1]);
+    var out = PUZZLES.filter(function (p, i) { return i === 0 || p[0] <= today; }).reverse().filter(function (p, i, a) { return a.findIndex(function (q) { return q[1] === p[1]; }) === i; }), box = document.getElementById("picks");
+    function open(code) { PFLoad(code); PFBanner(PFLink()); [].forEach.call(box.children, function (b) { var on = b.dataset.c === code; b.classList.toggle("sel", on); b.setAttribute("aria-pressed", on); }); }
+    if (out.length > 1) {
+      document.getElementById("pick").hidden = false; document.body.classList.add("picking"); box.classList.toggle("two", out.length === 2);
+      out.forEach(function (p, i) { var b = document.createElement("button"), im = new Image(), t = document.createElement("span"), d = document.createElement("small"), n = PFDecode(p[1]).name;
+        im.alt = ""; im.width = im.height = 44; im.src = n.toLowerCase().replace(/[^a-z0-9]+/g, "-") + ".jpg"; t.textContent = n; d.textContent = i ? (today < p[3] ? p[2].replace(/ and \d+/, "") : p[2]) : "Newest"; t.appendChild(d);
+        b.type = "button"; b.dataset.c = p[1]; b.appendChild(im); b.appendChild(t); b.onclick = function () { open(p[1]); }; box.appendChild(b); });
+    }
+    open(out[0][1]);
   </script>
 </body>
 </html>
