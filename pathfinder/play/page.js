@@ -64,6 +64,26 @@
     if (c && !/^PF/.test(c)) c = "PF1-" + (c.replace(/-/g, "").match(/.{1,5}/g) || []).join("-");
     return c; }
 
+  // ---- the game's own sounds, all in one file ----
+  var SFX = {"move_wood1":[0.5,0.12],"move_wood2":[0.74,0.117],"move_wood3":[0.9766,0.124],"blocked_A":[1.2201,0.17],"push_stone1":[1.5101,0.659],"push_stone2":[2.2887,0.697],"ice_glide_A":[3.106,1.64],"ice_stop_A":[4.8658,1.285],"button_on_A":[6.2708,0.529],"button_off_A":[6.9193,0.42],"door_open_A":[7.4589,1.612],"door_close_A":[9.1909,1.11],"timed_tick_A":[10.4205,0.404],"timed_last_A":[10.9448,1.254],"teleport_B":[12.3193,0.85],"crumble_A":[13.2893,0.658],"star_twinkle1":[14.067,1.701],"star_twinkle2":[15.8878,1.35],"star_twinkle3":[17.3577,1.135],"stars_finish":[18.6129,1.42],"goal_celesta":[20.1533,2.0],"perfect_harp":[22.2733,2.9],"out_of_moves_A":[25.2933,2.629],"sting_zap":[28.042,1.237],"sting_fall":[29.3986,1.3],"sting_squash":[30.8186,0.796],"death_A":[31.7349,1.399],"moves_low1":[33.254,0.757],"moves_low2":[34.1313,0.693],"moves_low3":[34.9444,0.772],"moves_low4":[35.8361,0.717],"moves_last":[36.6727,0.894],"tap_soft":[37.6866,0.1]}, ac = null, tape = null, out = null, lag = 0, glide = null, turn = {}, quiet = false;
+  try { quiet = localStorage.getItem("pf-quiet") === "1"; } catch (e) {}
+  function loadSound() {
+    var A = window.AudioContext || window.webkitAudioContext; if (!A || ac) return;
+    try { ac = new A(); out = ac.createGain(); out.gain.value = .9; out.connect(ac.destination); } catch (e) { ac = null; return; }
+    fetch(BASE + "sfx.m4a?v=4").then(function (r) { return r.arrayBuffer(); }).then(function (b) { ac.decodeAudioData(b, function (t) {
+      var d = t.getChannelData(0), n = Math.floor(t.sampleRate * .48), i = 0; while (i < n && Math.abs(d[i]) < .1) i++; lag = i < n ? i / t.sampleRate - .3 : 0; tape = t; }, function () {}); }).catch(function () {});
+    ["pointerdown", "pointerup", "touchend", "click", "keydown"].forEach(function (n) { document.addEventListener(n, function () { if (!quiet && ac.state !== "running") ac.resume(); }, true); });
+  }
+  function snd(name) {
+    if (Array.isArray(name)) { var k = turn[name[0]] = ((turn[name[0]] || 0) + 1) % name.length; name = name[k]; }
+    if (window.PFHEAR) window.PFHEAR.push(name); if (quiet || !ac || !tape) return;
+    if (ac.state === "running") return play(name); var asked = now(); ac.resume().then(function () { if (now() - asked < .3) play(name); }).catch(function () {});
+  }
+  function play(name) { var m = SFX[name], n = ac.createBufferSource(), g = ac.createGain(); n.buffer = tape; n.connect(g); g.connect(out); n.start(0, Math.max(0, m[0] + lag), m[1]); if (name === "ice_glide_A") glide = g; }
+  function hushGlide() { if (glide && ac) { glide.gain.setTargetAtTime(0, ac.currentTime, .03); glide = null; } }
+  function showQuiet() { var b = $("sound"); b.classList.toggle("off", quiet); b.setAttribute("aria-label", quiet ? "Turn sound on" : "Turn sound off"); }
+  function flipQuiet() { quiet = !quiet; try { localStorage.setItem("pf-quiet", quiet ? "1" : "0"); } catch (e) {} showQuiet(); if (!quiet) snd("tap_soft"); else hushGlide(); }
+
   // ---- the board and its animations: the same shapes and timings as the game ----
   var GLIDE = 0.225, STEP = 0.07, ICE = 0.105, FLASH = 0.39, INK = "#2b334d";
   var pics = {};
@@ -118,7 +138,7 @@
     c.lineWidth = Math.max(1, s * .09); c.lineJoin = "round"; c.strokeStyle = "#a8700e"; c.stroke(); c.restore(); }
 
   // effects -------------------------------------------------------------
-  function bolt(from, to, wait, fromSky) { add({ wait: wait, dur: .35, z: 2, draw: function (c, t) {
+  function bolt(from, to, wait, fromSky) { at(wait || 0, function () { snd("teleport_B"); }); add({ wait: wait, dur: .35, z: 2, draw: function (c, t) {
     var x0 = X(from) + T / 2, y0 = fromSky ? -T : Y(from) + T / 2, x1 = X(to) + T / 2, y1 = Y(to) + T / 2;
     function jag(ax, ay, bx, by, n, j) { var L = Math.max(1, Math.hypot(bx - ax, by - ay)), nx = -(by - ay) / L, ny = (bx - ax) / L; c.beginPath(); c.moveTo(ax, ay);
       for (var i = 1; i < n; i++) { var k = i / n, o = (Math.random() * 2 - 1) * j; c.lineTo(ax + (bx - ax) * k + nx * o, ay + (by - ay) * k + ny * o); } c.lineTo(bx, by); }
@@ -129,7 +149,7 @@
 
   var SH = [[[.42,.55],[0,.25],[0,0],[.3,0]],[[.42,.55],[.3,0],[.78,0]],[[.42,.55],[.78,0],[1,0],[1,.42]],[[.42,.55],[1,.42],[1,1],[.7,1]],[[.42,.55],[.7,1],[.22,1]],[[.42,.55],[.22,1],[0,1],[0,.25]]],
       TONE = ["#f3e4bc","#e6ce97","#efdcac","#e2c88e","#ecd7a4","#e0c588"], SPIN = [-24, 18, -14, 22, -20, 16];
-  function crumble(p) { view.pits.add(p); add({ dur: .6, z: 0, draw: function (c, t) { var x = X(p), y = Y(p); c.save(); c.beginPath(); c.rect(x, y, T, T); c.clip(); c.fillStyle = "#000"; c.fillRect(x, y, T, T);
+  function crumble(p) { view.pits.add(p); snd("crumble_A"); add({ dur: .6, z: 0, draw: function (c, t) { var x = X(p), y = Y(p); c.save(); c.beginPath(); c.rect(x, y, T, T); c.clip(); c.fillStyle = "#000"; c.fillRect(x, y, T, T);
     SH.forEach(function (s, i) { var q = clamp((t - i * .045) / .38); if (q >= 1) return; var cx = 0, cy = 0; s.forEach(function (v) { cx += v[0] / s.length; cy += v[1] / s.length; });
       c.save(); c.globalAlpha = q < .55 ? 1 : 1 - (q - .55) / .45; c.translate(x + (cx + (cx - .42) * .25 * q) * T, y + (cy + q * q * .9) * T); c.rotate(SPIN[i] * q * Math.PI / 180); c.scale(1 - .35 * q, 1 - .35 * q);
       c.beginPath(); s.forEach(function (v) { c.lineTo((v[0] - cx) * T, (v[1] - cy) * T); }); c.closePath(); c.fillStyle = TONE[i]; c.fill(); c.strokeStyle = "#8a7043"; c.lineWidth = T * .02; c.lineJoin = "round"; c.stroke(); c.restore(); });
@@ -145,7 +165,7 @@
       rnd.forEach(function (v) { var x = fx0 + (-d[1] * v[1] + d[0] * v[0]) * m, y = fy0 + (-d[0] * v[1] + d[1] * v[0]) * m; c.beginPath(); c.moveTo(x, y - r); c.lineTo(x + r, y); c.lineTo(x, y + r); c.lineTo(x - r, y); c.closePath();
         c.fillStyle = "rgba(207,239,255," + (1 - q) + ")"; c.fill(); c.strokeStyle = "rgba(90,169,214," + .8 * (1 - q) + ")"; c.lineWidth = 1.5; c.stroke(); }); } }); }
   function collect(p) {
-    view.stars.delete(p); var slot = shownNext++;
+    view.stars.delete(p); var slot = shownNext++; snd("star_twinkle" + Math.min(3, slot + 1)); if (slot === 2) snd("stars_finish");
     add({ dur: .7, z: 2, draw: function (c, t) { var b = clamp((t - .14) / .55), e = 1 - (1 - b) * (1 - b), x = X(p) + T / 2, y = Y(p) + T / 2; c.save();
       c.globalAlpha = .9 * (1 - e); c.strokeStyle = "#ffc42e"; c.lineWidth = T * .05 * (.4 + 2.3 * e); oval(c, x, y, T * .21 * (.4 + 2.3 * e), T * .21 * (.4 + 2.3 * e)); c.stroke();
       c.globalAlpha = 1 - e; c.fillStyle = "#ffe79a"; for (var i = 0; i < 8; i++) { var a = i / 8 * 6.283, r = T * .08 * (1 - .6 * e), sx = x + Math.cos(a) * T * .72 * e, sy = y + Math.sin(a) * T * .72 * e;
@@ -269,34 +289,41 @@
   function swipe(d) {
     if (!game || over) return;
     if (busy) { if (queue.length < 2) queue.push(d); return; }
-    var was = snap(), res = game.step(d); if (!res) { nudge(d); return; }
+    var was = snap(), was0 = snap(), res = game.step(d); if (!res) { nudge(d); snd("blocked_A"); return; }
     moves++; busy = true; got = game.start.stars.length - game.stars.size; hud();
     var delta = { U: -game.w, D: game.w, L: -1, R: 1 }[d], dir = { U: [-1, 0], D: [1, 0], L: [0, -1], R: [0, 1] }[d], target = was.player + delta, t0 = now(), iceT = 0;
     var push = res.fx.some(function (f) { return f.k !== "tele"; }), walk = push ? GLIDE : STEP, fresh = Array.from(game.pits).filter(function (p) { return !was.pits.has(p); });
     view = was; view.hero = false; wake();
     function mover(o) { o.t0 = t0 + (o.wait || 0); movers.push(o); return o; }
+    if (!push) snd(["move_wood1", "move_wood2", "move_wood3"]);
     var me = mover({ name: "hero", from: was.player, to: target, dur: walk, ease: "io", push: push, side: dir[1] });
     res.fx.forEach(function (f) {
-      if (f.k === "block") { view.blocks.delete(f.from); var b = mover({ name: "block", from: f.from, to: f.to, dur: GLIDE, ease: "out" });
+      if (f.k === "block") { snd(["push_stone1", "push_stone2"]); view.blocks.delete(f.from); var b = mover({ name: "block", from: f.from, to: f.to, dur: GLIDE, ease: "out" });
         at(GLIDE, function () { b.done = true; if (f.fell) fall(f.to, "block"); else if (f.tele !== undefined) { bolt(f.to, f.tele, 0); view.blocks.add(f.tele); } else view.blocks.add(f.to); }); }
       if (f.k === "ice") { var n = Math.max(1, Math.round((f.to - f.from) / delta)), start = iceT; iceT += n * ICE;
-        at(start, function () { view.ice.delete(f.from); }); var m = mover({ name: "iceBlock", from: f.from, to: f.to, dur: n * ICE, wait: start });
+        at(start, function () { view.ice.delete(f.from); snd("ice_glide_A"); }); var m = mover({ name: "iceBlock", from: f.from, to: f.to, dur: n * ICE, wait: start });
         for (var i = 0; i < n; i++) { var p = f.from + i * delta; skid(p, dir[0] === 0, start + i * ICE + .05); if (fresh.indexOf(p) >= 0) (function (p, w) { at(w, function () { crumble(p); }); fresh.splice(fresh.indexOf(p), 1); })(p, start + (i + 1) * ICE); }
-        at(iceT, function () { m.done = true; if (f.fell) fall(f.to, "iceBlock"); else if (f.tele !== undefined) { bolt(f.to, f.tele, 0); view.ice.add(f.tele); } else view.ice.add(f.to); });
+        at(iceT, function () { m.done = true; hushGlide(); if (!f.fell && f.tele === undefined) snd("ice_stop_A"); if (f.fell) fall(f.to, "iceBlock"); else if (f.tele !== undefined) { bolt(f.to, f.tele, 0); view.ice.add(f.tele); } else view.ice.add(f.to); });
         if (!f.fell && f.tele === undefined) impact(f.to, dir, iceT); }
     });
     var objTele = res.fx.some(function (f) { return f.k !== "tele" && f.tele !== undefined; }), mine = res.fx.filter(function (f) { return f.k === "tele"; });
     var landed = Math.max(walk, iceT), done = landed + (mine.length || objTele ? FLASH : 0);
     at(walk, function () { me.done = true; view.hero = true; view.player = target; if (was.stars.has(target)) collect(target); fresh.forEach(crumble); });
-    at(landed, function () { view.beams = game.beams(); view.d1 = game.d1; view.d2 = game.d2; view.tdoor = game.tdoor; view.timers = Object.assign({}, game.timers);
+    at(landed, function () {
+      var held = function (v) { return game.base.reduce(function (n, t, i) { return n + ((t === "button" || t === "button2") && (v.player === i || v.blocks.has(i) || v.ice.has(i)) ? 1 : 0); }, 0); };
+      var b0 = held(was0), b1 = held(game); if (b1 !== b0) snd(b1 > b0 ? "button_on_A" : "button_off_A");
+      ["d1", "d2", "tdoor"].forEach(function (k) { var t = { d1: "door", d2: "door2", tdoor: "timedDoor" }[k]; if (!!was0[k] !== !!game[k] && game.base.indexOf(t) >= 0) snd(game[k] ? "door_open_A" : "door_close_A"); });
+      var low = Infinity, fresh2 = false; for (var q in game.timers) { if (game.timers[q] > 0) low = Math.min(low, game.timers[q]); if (!was0.timers[q] || game.timers[q] > was0.timers[q]) fresh2 = true; }
+      if (fresh2) snd("button_on_A"); else if (low === 1) snd("timed_last_A"); else if (low < Infinity) snd("timed_tick_A");
+      view.beams = game.beams(); view.d1 = game.d1; view.d2 = game.d2; view.tdoor = game.tdoor; view.timers = Object.assign({}, game.timers);
       mine.forEach(function (f, i) { bolt(f.from, f.to, i * .1); view.player = f.to; if (view.stars.has(f.to)) collect(f.to); }); });
-    at(done, function () { view = snap(); if (res.end) finish(res.end); else if (moves >= lv.limit) finish("limit"); busy = false; if (queue.length && !over) swipe(queue.shift()); });
+    at(done, function () { view = snap(); if (res.end) finish(res.end); else if (moves >= lv.limit) finish("limit"); else { var left = lv.limit - moves, mv = moves; if (left <= 5) at(.1, function () { if (!over && moves === mv) snd(left === 1 ? "moves_last" : "moves_low" + (6 - left)); }); } busy = false; if (queue.length && !over) swipe(queue.shift()); });
   }
   function nudge(d) { cv.className = ""; void cv.offsetWidth; cv.className = "no" + d; }
 
   function finish(why) {
     over = why; queue = []; var win = why === "win", full = win && got === 3, perfect = full && moves <= lv.perfect, wait = 2.5;
-    heroT = now(); if (win) { hero = "dance"; dance = Math.floor(Math.random() * 4); }
+    heroT = now(); snd(win ? (perfect ? "perfect_harp" : "goal_celesta") : { limit: "out_of_moves_A", laser: "sting_zap", fall: "sting_fall", squashed: "sting_squash" }[why]); if (win) { hero = "dance"; dance = Math.floor(Math.random() * 4); }
     else if (why === "limit") { hero = "slump"; wait = 2; }
     else { view.hero = false; if (why === "laser") { ash(game.player); wait = 1.5; } else if (why === "fall") { fall(game.player, "hero"); wait = .9; } else { squash(game.player); wait = 1.3; } }
     if (perfect) { var low = Math.floor(game.player / game.w) + .5 > game.h / 2; $("stamp").style.top = low ? "24%" : "70%"; $("stamp").hidden = false; }
@@ -307,9 +334,9 @@
       win ? "You got " + got + " of the 3 stars in " + moves + " moves. Now try for all three." : "Have another go. The perfect route takes " + lv.perfect + " moves.";
     $("again").textContent = perfect ? "Play it again" : "Try again";
     $("result").className = win ? "win" : "lose"; $("dare").hidden = !win; $("rget").hidden = !win;
-    at(wait, function () { $("result").hidden = false; $("stamp").hidden = true; });
+    at(wait, function () { if (!win && why !== "limit") snd("death_A"); $("result").hidden = false; $("stamp").hidden = true; });
   }
-  function restart(first) { runId++; game.reset(); moves = got = shown = shownNext = 0; over = busy = false; queue = []; movers = []; fx = []; later = []; bumps = {}; caps = {}; hero = "stand"; view = snap();
+  function restart(first) { runId++; hushGlide(); game.reset(); moves = got = shown = shownNext = 0; over = busy = false; queue = []; movers = []; fx = []; later = []; bumps = {}; caps = {}; hero = "stand"; view = snap();
     doors = { d1: { v: view.d1 ? 1 : 0, to: view.d1 ? 1 : 0 }, d2: { v: view.d2 ? 1 : 0, to: view.d2 ? 1 : 0 }, tdoor: { v: 0, to: 0 } };
     $("result").hidden = true; $("stamp").hidden = true; $("stars").innerHTML = "<i>★</i><i>★</i><i>★</i>"; hud();
     if (first === true) { intro = now(); busy = true; bolt(game.player, game.player, .4, true); at(.75, function () { busy = false; if (queue.length) swipe(queue.shift()); }); } else intro = -9;
@@ -317,7 +344,7 @@
 
   window.PFLoad = function (text) {
     var c = tidy(text), l = c ? decodeLevel(c) : null; if (!l) return false;
-    code = c; lv = l; game = new window.PathfinderGame(l.grid, l.timers); cv = $("board"); ctx = cv.getContext("2d"); sky = $("sky"); sctx = sky.getContext("2d");
+    code = c; lv = l; game = new window.PathfinderGame(l.grid, l.timers); cv = $("board"); ctx = cv.getContext("2d"); sky = $("sky"); sctx = sky.getContext("2d"); loadSound(); showQuiet(); $("sound").onclick = flipQuiet;
     cv.width = game.w * T; cv.height = game.h * T; cv.style.aspectRatio = game.w + " / " + game.h;
     document.documentElement.style.setProperty("--ratio", game.w / game.h);
     $("title").textContent = l.name || "Can you beat it?"; $("goalline").textContent = "3 stars, then the finish. Perfect: " + l.perfect + " moves";
