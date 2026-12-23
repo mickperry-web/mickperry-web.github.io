@@ -49,15 +49,17 @@ PFBanner("");</script>
   <div class="card others" id="morecard" hidden><b>More puzzles from the videos</b><div class="more" id="more"></div></div>
   <p class="muted"><a href="../">Support</a> · <a href="../privacy.html">Privacy</a></p>
   <script>
-    // The puzzles from the videos. Each appears on its day (UK date); the newest one opens first.
+    // The puzzles from the videos. Each appears at its day and hour (UK time); the newest one opens first.
     var PUZZLES = [
-      ["2026-12-23", "8H441GV0B3E886AS9JP5DCS0CWS1RKC1B4GDZ9JKVV3FYG421EZ2"],
-      ["2026-12-25", "48F29HTB5S67RP9KCNJ43JAGRN07JGCRA05"],
-      ["2026-12-27", "48H2SJJXJ32CPPBJPGTRS67PCG4N54QFK1XEV"],
-      ["2026-12-29", "48M31N4NJWBJQ249HXDDK4S34SB7TA7BFSGQMK"]
+      ["2026-12-23 00", "8H441GV0B3E886AS9JP5DCS0CWS1RKC1B4GDZ9JKVV3FYG421EZ2"],
+      ["2026-12-23 19", "48H2STXAP4CDJWRCKB1MP9JWKC4V6CZG208N9"],
+      ["2026-12-24 08", "8H441GV0B3E886AS9JP5DCS0CWS1RKC1B4GDZ9JKVV3FYG421EZ2"],
+      ["2026-12-25 00", "48F29HTB5S67RP9KCNJ43JAGRN07JGCRA05"],
+      ["2026-12-27 00", "48H2SJJXJ32CPPBJPGTRS67PCG4N54QFK1XEV"],
+      ["2026-12-29 00", "48M31N4NJWBJQ249HXDDK4S34SB7TA7BFSGQMK"]
     ];
-    var today = new Date().toLocaleDateString("en-CA", { timeZone: "Europe/London" });
-    var out = PUZZLES.filter(function (p, i) { return i === 0 || p[0] <= today; }).reverse(), box = document.getElementById("more");
+    var now = new Date(), today = now.toLocaleDateString("en-CA", { timeZone: "Europe/London" }) + " " + ("0" + parseInt(now.toLocaleTimeString("en-GB", { timeZone: "Europe/London", hour: "2-digit", hour12: false }), 10) % 24).slice(-2);
+    var out = PUZZLES.filter(function (p, i) { return i === 0 || p[0] <= today; }).reverse().filter(function (p, i, a) { return a.findIndex(function (q) { return q[1] === p[1]; }) === i; }), box = document.getElementById("more");
     function open(code) { PFLoad(code); PFBanner(PFLink()); [].forEach.call(box.children, function (b) { b.classList.toggle("sel", b.dataset.c === code); }); }
     out.forEach(function (p) { var b = document.createElement("button"); b.className = "btn"; b.type = "button"; b.dataset.c = p[1];
       b.textContent = PFDecode(p[1]).name; b.onclick = function () { open(p[1]); scrollTo(0, 0); }; box.appendChild(b); });
