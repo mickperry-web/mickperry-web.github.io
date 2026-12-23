@@ -65,15 +65,24 @@
     return c; }
 
   // ---- the game's own sounds, all in one file ----
-  var SFX = {"move_wood1":[0.5,0.12],"move_wood2":[0.74,0.117],"move_wood3":[0.9766,0.124],"blocked_A":[1.2201,0.17],"push_stone1":[1.5101,0.659],"push_stone2":[2.2887,0.697],"ice_glide_A":[3.106,1.64],"ice_stop_A":[4.8658,1.285],"button_on_A":[6.2708,0.529],"button_off_A":[6.9193,0.42],"door_open_A":[7.4589,1.612],"door_close_A":[9.1909,1.11],"timed_tick_A":[10.4205,0.404],"timed_last_A":[10.9448,1.254],"teleport_B":[12.3193,0.85],"crumble_A":[13.2893,0.658],"star_twinkle1":[14.067,1.701],"star_twinkle2":[15.8878,1.35],"star_twinkle3":[17.3577,1.135],"stars_finish":[18.6129,1.42],"goal_celesta":[20.1533,2.0],"perfect_harp":[22.2733,2.9],"out_of_moves_A":[25.2933,2.629],"sting_zap":[28.042,1.237],"sting_fall":[29.3986,1.3],"sting_squash":[30.8186,0.796],"death_A":[31.7349,1.399],"moves_low1":[33.254,0.757],"moves_low2":[34.1313,0.693],"moves_low3":[34.9444,0.772],"moves_low4":[35.8361,0.717],"moves_last":[36.6727,0.894],"tap_soft":[37.6866,0.1]}, ac = null, tape = null, out = null, lag = 0, glide = null, turn = {}, quiet = false;
+  var SFX = {"move_wood1":[0.5,0.12],"move_wood2":[0.74,0.117],"move_wood3":[0.9766,0.124],"blocked_A":[1.2201,0.17],"push_stone1":[1.5101,0.659],"push_stone2":[2.2887,0.697],"ice_glide_A":[3.106,1.64],"ice_stop_A":[4.8658,1.285],"button_on_A":[6.2708,0.529],"button_off_A":[6.9193,0.42],"door_open_A":[7.4589,1.612],"door_close_A":[9.1909,1.11],"timed_tick_A":[10.4205,0.404],"timed_last_A":[10.9448,1.254],"teleport_B":[12.3193,0.85],"crumble_A":[13.2893,0.658],"star_twinkle1":[14.067,1.701],"star_twinkle2":[15.8878,1.35],"star_twinkle3":[17.3577,1.135],"stars_finish":[18.6129,1.42],"goal_celesta":[20.1533,2.0],"perfect_harp":[22.2733,2.9],"out_of_moves_A":[25.2933,2.629],"sting_zap":[28.042,1.237],"sting_fall":[29.3986,1.3],"sting_squash":[30.8186,0.796],"death_A":[31.7349,1.399],"moves_low1":[33.254,0.757],"moves_low2":[34.1313,0.693],"moves_low3":[34.9444,0.772],"moves_low4":[35.8361,0.717],"moves_last":[36.6727,0.894],"tap_soft":[37.6866,0.1]}, ac = null, tape = null, out = null, lag = 0, glide = null, turn = {}, quiet = false, tune = null, tuneOn = false, TUNE = .014;
   try { quiet = localStorage.getItem("pf-quiet") === "1"; } catch (e) {}
   function loadSound() {
     var A = window.AudioContext || window.webkitAudioContext; if (!A || ac) return;
     try { ac = new A(); out = ac.createGain(); out.gain.value = .9; out.connect(ac.destination); } catch (e) { ac = null; return; }
     fetch(BASE + "sfx.m4a?v=4").then(function (r) { return r.arrayBuffer(); }).then(function (b) { ac.decodeAudioData(b, function (t) {
       var d = t.getChannelData(0), n = Math.floor(t.sampleRate * .48), i = 0; while (i < n && Math.abs(d[i]) < .1) i++; lag = i < n ? i / t.sampleRate - .3 : 0; tape = t; }, function () {}); }).catch(function () {});
+    ac.onstatechange = startTune;
+    document.addEventListener("visibilitychange", function () { if (document.hidden) ac.suspend(); else if (!quiet && tuneOn) ac.resume(); });
     ["pointerdown", "pointerup", "touchend", "click", "keydown"].forEach(function (n) { document.addEventListener(n, function () { if (!quiet && ac.state !== "running") ac.resume(); }, true); });
   }
+  // The theme tune, very quietly under the game. It is only fetched once someone starts playing with sound on.
+  function startTune() {
+    if (tuneOn || quiet || !ac || ac.state !== "running") return; tuneOn = true;
+    fetch(BASE + "theme.m4a?v=5").then(function (r) { return r.arrayBuffer(); }).then(function (b) { ac.decodeAudioData(b, function (t) {
+      var n = ac.createBufferSource(); tune = ac.createGain(); tune.gain.value = 0; n.buffer = t; n.loop = true; n.connect(tune); tune.connect(ac.destination); n.start(); tune.gain.setTargetAtTime(TUNE, ac.currentTime, .8); }, function () {}); }).catch(function () { tuneOn = false; });
+  }
+  function dipTune() { if (!tune) return; tune.gain.setTargetAtTime(TUNE * .25, ac.currentTime, .1); tune.gain.setTargetAtTime(TUNE, ac.currentTime + 2.6, .8); }
   function snd(name) {
     if (Array.isArray(name)) { var k = turn[name[0]] = ((turn[name[0]] || 0) + 1) % name.length; name = name[k]; }
     if (window.PFHEAR) window.PFHEAR.push(name); if (quiet || !ac || !tape) return;
@@ -82,7 +91,7 @@
   function play(name) { var m = SFX[name], n = ac.createBufferSource(), g = ac.createGain(); n.buffer = tape; n.connect(g); g.connect(out); n.start(0, Math.max(0, m[0] + lag), m[1]); if (name === "ice_glide_A") glide = g; }
   function hushGlide() { if (glide && ac) { glide.gain.setTargetAtTime(0, ac.currentTime, .03); glide = null; } }
   function showQuiet() { var b = $("sound"); b.classList.toggle("off", quiet); b.setAttribute("aria-label", quiet ? "Turn sound on" : "Turn sound off"); }
-  function flipQuiet() { quiet = !quiet; try { localStorage.setItem("pf-quiet", quiet ? "1" : "0"); } catch (e) {} showQuiet(); if (!quiet) snd("tap_soft"); else hushGlide(); }
+  function flipQuiet() { quiet = !quiet; try { localStorage.setItem("pf-quiet", quiet ? "1" : "0"); } catch (e) {} showQuiet(); if (!quiet) snd("tap_soft"); else if (ac) ac.suspend(); }
 
   // ---- the board and its animations: the same shapes and timings as the game ----
   var GLIDE = 0.225, STEP = 0.07, ICE = 0.105, FLASH = 0.39, INK = "#2b334d";
@@ -323,7 +332,7 @@
 
   function finish(why) {
     over = why; queue = []; var win = why === "win", full = win && got === 3, perfect = full && moves <= lv.perfect, wait = 2.5;
-    heroT = now(); snd(win ? (perfect ? "perfect_harp" : "goal_celesta") : { limit: "out_of_moves_A", laser: "sting_zap", fall: "sting_fall", squashed: "sting_squash" }[why]); if (win) { hero = "dance"; dance = Math.floor(Math.random() * 4); }
+    heroT = now(); dipTune(); snd(win ? (perfect ? "perfect_harp" : "goal_celesta") : { limit: "out_of_moves_A", laser: "sting_zap", fall: "sting_fall", squashed: "sting_squash" }[why]); if (win) { hero = "dance"; dance = Math.floor(Math.random() * 4); }
     else if (why === "limit") { hero = "slump"; wait = 2; }
     else { view.hero = false; if (why === "laser") { ash(game.player); wait = 1.5; } else if (why === "fall") { fall(game.player, "hero"); wait = .9; } else { squash(game.player); wait = 1.3; } }
     if (perfect) { var low = Math.floor(game.player / game.w) + .5 > game.h / 2; $("stamp").style.top = low ? "24%" : "70%"; $("stamp").hidden = false; }

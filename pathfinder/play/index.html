@@ -17,9 +17,9 @@
 <script>/* Safari's own bar: "Open" for people who have the game (straight to this level), "Get" for everyone else. */
 function PFBanner(url){var m=document.querySelector('meta[name="apple-itunes-app"]');if(!m){m=document.createElement("meta");m.name="apple-itunes-app";document.head.appendChild(m);}m.content="app-id=6850434167"+(url?", app-argument="+url:"");}
 PFBanner(/^\?c=[0-9A-Za-z+-]+$/.test(location.search)?"https://mickperry-web.github.io/pathfinder/play/"+location.search:"");</script>
-<link rel="stylesheet" href="page.css?v=4">
-<script src="engine.js?v=4"></script>
-<script src="page.js?v=4"></script>
+<link rel="stylesheet" href="page.css?v=5">
+<script src="engine.js?v=5"></script>
+<script src="page.js?v=5"></script>
 </head>
 <body>
   <div class="logo">PATHFINDER</div>
@@ -34,7 +34,7 @@ PFBanner(/^\?c=[0-9A-Za-z+-]+$/.test(location.search)?"https://mickperry-web.git
         <h2 id="rtitle"></h2><p id="rtext"></p>
         <a class="btn primary" id="rget" data-store href="#">Get the game, free</a>
         <button class="btn" id="again" type="button">Try again</button>
-        <button class="btn" id="dare" type="button">Dare a friend</button>
+        <button class="btn" id="dare" type="button">Challenge a friend</button>
       </div></div>
     </div>
     <div class="pad"><button id="bU" type="button" aria-label="Up">↑</button><button id="bL" type="button" aria-label="Left">←</button><button id="bD" type="button" aria-label="Down">↓</button><button id="bR" type="button" aria-label="Right">→</button></div>
