@@ -339,7 +339,7 @@
 
   function finish(why) {
     over = why; queue = []; var win = why === "win", full = win && got === 3, perfect = full && moves <= lv.perfect, wait = 2.5;
-    heroT = now(); dipTune(); snd(win ? (perfect ? "perfect_harp" : "goal_celesta") : { limit: "out_of_moves_A", laser: "sting_zap", fall: "sting_fall", squashed: "sting_squash" }[why]); if (win) { hero = "dance"; dance = Math.floor(Math.random() * 4); }
+    heroT = now(); dipTune(); snd(win ? (perfect ? "perfect_harp" : "goal_celesta") : { limit: "out_of_moves_A", laser: "teleport_B", fall: "sting_fall", squashed: "sting_squash" }[why]); if (win) { hero = "dance"; dance = Math.floor(Math.random() * 4); }
     else if (why === "limit") { hero = "slump"; wait = 2; }
     else { view.hero = false; if (why === "laser") { ash(game.player); wait = 1.5; } else if (why === "fall") { fall(game.player, "hero"); wait = .9; } else { squash(game.player); wait = 1.3; } }
     if (perfect) { var low = Math.floor(game.player / game.w) + .5 > game.h / 2; $("stamp").style.top = low ? "24%" : "70%"; $("stamp").hidden = false; }
