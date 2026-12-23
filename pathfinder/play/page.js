@@ -64,6 +64,27 @@
     if (c && !/^PF/.test(c)) c = "PF1-" + (c.replace(/-/g, "").match(/.{1,5}/g) || []).join("-");
     return c; }
 
+  // ---- an anonymous count ----
+  // Five things only: opened, first move, solved, perfect, tapped "Get the game"; each with the puzzle's name and the site
+  // the visitor came from. No cookies, nothing saved on the phone, no names. (Opening the page once with #mine leaves the maker's own phone out.)
+  var COUNTER = "https://pathfinderpuzzle.goatcounter.com/count", SENT = {}, FROM = cameFrom();
+  function cameFrom() {
+    var q = location.search || "", s = (q.match(/[?&]s=(fb|ig|yt|tt|rd)(?:&|$)/) || [])[1]; if (s) return s;
+    var ua = navigator.userAgent || "", h = ((document.referrer || "").match(/^[a-z-]+:\/\/([^\/]+)/i) || [])[1] || "", w = h + " " + ua;
+    return /instagram/i.test(w) ? "ig" : /tiktok|musical_ly|bytedance/i.test(w) ? "tt" : /facebook|FBAN|FBAV/i.test(w) || /[?&]fbclid=/.test(q) ? "fb" :
+      /youtube/i.test(w) ? "yt" : /reddit/i.test(w) ? "rd" : /google|bing|duckduckgo/i.test(h) ? "search" : "direct";
+  }
+  function count(what) {
+    var name = String((lv && lv.name) || "none").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""), p = [what, name, FROM].join(".");
+    if (SENT[p]) return; SENT[p] = 1; if (window.PFCOUNT) window.PFCOUNT.push(p);
+    try {
+      if (location.hash === "#mine") localStorage.setItem("pf-mine", "1");
+      if (location.hostname !== "mickperry-web.github.io" || localStorage.getItem("pf-mine")) return;
+    } catch (e) { if (location.hostname !== "mickperry-web.github.io") return; }
+    var u = COUNTER + "?p=" + encodeURIComponent(p) + "&e=true&rnd=" + Math.random().toString(36).slice(2);
+    try { if (!navigator.sendBeacon || !navigator.sendBeacon(u)) new Image().src = u; } catch (e) {}
+  }
+
   // ---- the game's own sounds, all in one file ----
   var SFX = {"move_wood1":[0.5,0.12],"move_wood2":[0.74,0.117],"move_wood3":[0.9766,0.124],"blocked_A":[1.2201,0.17],"push_stone1":[1.5101,0.659],"push_stone2":[2.2887,0.697],"ice_glide_A":[3.106,1.64],"ice_stop_A":[4.8658,1.285],"button_on_A":[6.2708,0.529],"button_off_A":[6.9193,0.42],"door_open_A":[7.4589,1.612],"door_close_A":[9.1909,1.11],"timed_tick_A":[10.4205,0.404],"timed_last_A":[10.9448,1.254],"teleport_B":[12.3193,0.85],"crumble_A":[13.2893,0.658],"star_twinkle1":[14.067,1.701],"star_twinkle2":[15.8878,1.35],"star_twinkle3":[17.3577,1.135],"stars_finish":[18.6129,1.42],"goal_celesta":[20.1533,2.0],"perfect_harp":[22.2733,2.9],"out_of_moves_A":[25.2933,2.629],"sting_zap":[28.042,1.237],"sting_fall":[29.3986,1.3],"sting_squash":[30.8186,0.796],"death_A":[31.7349,1.399],"moves_low1":[33.254,0.757],"moves_low2":[34.1313,0.693],"moves_low3":[34.9444,0.772],"moves_low4":[35.8361,0.717],"moves_last":[36.6727,0.894],"tap_soft":[37.6866,0.1]}, ac = null, tape = null, out = null, lag = 0, glide = null, turn = {}, quiet = false, tune = null, tuneOn = false, TUNE = .28;
   try { quiet = localStorage.getItem("pf-quiet") === "1"; } catch (e) {}
@@ -306,7 +327,7 @@
     if (!game || over) return;
     if (busy) { if (queue.length < 2) queue.push(d); return; }
     var was = snap(), was0 = snap(), res = game.step(d); if (!res) { nudge(d); snd("blocked_A"); return; }
-    moves++; busy = true; got = game.start.stars.length - game.stars.size; hud();
+    moves++; count("moved"); busy = true; got = game.start.stars.length - game.stars.size; hud();
     var delta = { U: -game.w, D: game.w, L: -1, R: 1 }[d], dir = { U: [-1, 0], D: [1, 0], L: [0, -1], R: [0, 1] }[d], target = was.player + delta, t0 = now(), iceT = 0;
     var push = res.fx.some(function (f) { return f.k !== "tele"; }), walk = push ? GLIDE : STEP, fresh = Array.from(game.pits).filter(function (p) { return !was.pits.has(p); });
     view = was; view.hero = false; wake();
@@ -338,7 +359,7 @@
   function nudge(d) { cv.className = ""; void cv.offsetWidth; cv.className = "no" + d; }
 
   function finish(why) {
-    over = why; queue = []; var win = why === "win", full = win && got === 3, perfect = full && moves <= lv.perfect, wait = 2.5;
+    over = why; queue = []; var win = why === "win", full = win && got === 3, perfect = full && moves <= lv.perfect, wait = 2.5; if (win) count("solved"); if (perfect) count("perfect");
     heroT = now(); dipTune(); snd(win ? (perfect ? "perfect_harp" : "goal_celesta") : { limit: "out_of_moves_A", laser: "teleport_B", fall: "sting_fall", squashed: "sting_squash" }[why]); if (win) { hero = "dance"; dance = Math.floor(Math.random() * 4); }
     else if (why === "limit") { hero = "slump"; wait = 2; }
     else { view.hero = false; if (why === "laser") { ash(game.player); wait = 1.5; } else if (why === "fall") { fall(game.player, "hero"); wait = .9; } else { squash(game.player); wait = 1.3; } }
@@ -383,12 +404,12 @@
     cv.width = game.w * T; cv.height = game.h * T; cv.style.aspectRatio = game.w + " / " + game.h;
     document.documentElement.style.setProperty("--ratio", game.w / game.h);
     $("title").textContent = l.name || "Can you beat it?"; $("goalline").textContent = "3 stars, then the finish. Perfect: " + l.perfect + " moves";
-    $("play").hidden = false; document.body.classList.add("ready"); fitPhone(); restart(true); return true;
+    $("play").hidden = false; document.body.classList.add("ready"); fitPhone(); restart(true); count("opened"); return true;
   };
   window.PFLink = function () { return PLAY + "?c=" + code.replace(/^PF1-/, "").replace(/-/g, ""); };
 
   document.addEventListener("DOMContentLoaded", function () {
-    document.querySelectorAll("[data-store]").forEach(function (a) { a.href = STORE; });
+    document.querySelectorAll("[data-store]").forEach(function (a) { a.href = STORE; a.addEventListener("click", function () { count("store"); }); });
     document.querySelectorAll("[data-google]").forEach(function (a) { if (GOOGLE_PLAY) { a.href = GOOGLE_PLAY; a.hidden = false; } });
     $("again").onclick = function () { restart(); }; $("restart").onclick = function () { restart(); };
     $("dare").onclick = function () { var u = window.PFLink(), b = $("dare"), t = "Can you beat this Pathfinder level? I did it in " + moves + " moves.";
