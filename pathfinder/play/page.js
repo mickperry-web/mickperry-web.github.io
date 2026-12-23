@@ -396,10 +396,17 @@
       else if (navigator.clipboard) navigator.clipboard.writeText(t + " " + u).then(function () { b.textContent = "Link copied"; }); };
     ["U", "D", "L", "R"].forEach(function (d) { $("b" + d).onclick = function () { swipe(d); }; });
     addEventListener("keydown", function (e) { var d = { ArrowUp: "U", ArrowDown: "D", ArrowLeft: "L", ArrowRight: "R" }[e.key]; if (d && game) { e.preventDefault(); swipe(d); } });
-    var b = $("board"), s = null;
-    b.addEventListener("pointerdown", function (e) { s = [e.clientX, e.clientY]; try { b.setPointerCapture(e.pointerId); } catch (x) {} });
-    b.addEventListener("pointermove", function (e) { if (!s) return; var dx = e.clientX - s[0], dy = e.clientY - s[1];
-      if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return; s = null; swipe(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "R" : "L") : (dy > 0 ? "D" : "U")); });
-    ["pointerup", "pointercancel"].forEach(function (n) { b.addEventListener(n, function () { s = null; }); });
+    // Swipe anywhere on the screen, as in the game. Only the box of other puzzles below still scrolls.
+    var s = null, swiped = false, free = function (t) { return !game || !t.closest || !!t.closest(".others,.card,.muted,#result") || (window.scrollY > 4 && t.id !== "board"); };
+    document.addEventListener("pointerdown", function (e) { swiped = false; s = e.isPrimary === false || free(e.target) ? null : [e.clientX, e.clientY]; });
+    document.addEventListener("pointermove", function (e) { if (!s || e.isPrimary === false) return; var dx = e.clientX - s[0], dy = e.clientY - s[1];
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return; s = null; swiped = true; swipe(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "R" : "L") : (dy > 0 ? "D" : "U")); });
+    ["pointerup", "pointercancel"].forEach(function (n) { document.addEventListener(n, function () { s = null; }); });
+    var held = false; document.addEventListener("touchstart", function (e) { held = !free(e.target); }, { passive: true });
+    document.addEventListener("touchmove", function (e) { if (held && e.touches.length === 1 && e.cancelable) e.preventDefault(); }, { passive: false });
+    // a swipe that starts and ends on a button is a move, not a press
+    document.addEventListener("click", function (e) { if (swiped) { swiped = false; e.preventDefault(); e.stopPropagation(); } }, true);
+    document.addEventListener("dragstart", function (e) { e.preventDefault(); });
+    var mb = $("morebtn"); if (mb) mb.onclick = function () { $("morecard").scrollIntoView({ behavior: "smooth", block: "end" }); };
   });
 })();
