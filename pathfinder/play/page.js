@@ -86,12 +86,12 @@
   }
 
   // ---- the game's own sounds, all in one file ----
-  var SFX = {"move_wood1":[0.5,0.12],"move_wood2":[0.74,0.117],"move_wood3":[0.9766,0.124],"blocked_A":[1.2201,0.17],"push_stone1":[1.5101,0.659],"push_stone2":[2.2887,0.697],"ice_glide_A":[3.106,1.64],"ice_stop_A":[4.8658,1.285],"button_on_A":[6.2708,0.529],"button_off_A":[6.9193,0.42],"door_open_A":[7.4589,1.612],"door_close_A":[9.1909,1.11],"timed_tick_A":[10.4205,0.404],"timed_last_A":[10.9448,1.254],"teleport_B":[12.3193,0.85],"crumble_A":[13.2893,0.658],"star_twinkle1":[14.067,1.701],"star_twinkle2":[15.8878,1.35],"star_twinkle3":[17.3577,1.135],"stars_finish":[18.6129,1.42],"goal_celesta":[20.1533,2.0],"perfect_harp":[22.2733,2.9],"out_of_moves_A":[25.2933,2.629],"sting_zap":[28.042,1.237],"sting_fall":[29.3986,1.3],"sting_squash":[30.8186,0.796],"death_A":[31.7349,1.399],"moves_low1":[33.254,0.757],"moves_low2":[34.1313,0.693],"moves_low3":[34.9444,0.772],"moves_low4":[35.8361,0.717],"moves_last":[36.6727,0.894],"tap_soft":[37.6866,0.1]}, ac = null, tape = null, out = null, lag = 0, glide = null, turn = {}, quiet = false, tune = null, tuneOn = false, TUNE = .28;
+  var SFX = {"move_wood1":[0.5,0.12],"move_wood2":[0.74,0.117],"move_wood3":[0.9766,0.124],"blocked_A":[1.2201,0.17],"push_stone1":[1.5101,0.659],"push_stone2":[2.2887,0.697],"ice_slide":[3.106,1.72],"ice_knock1":[4.946,0.42],"ice_knock2":[5.486,0.42],"ice_clack1":[6.026,0.46],"ice_clack2":[6.606,0.46],"destroy_B":[7.186,1.085],"button_on_A":[8.391,0.529],"button_off_A":[9.0395,0.42],"door_open_A":[9.5791,1.612],"door_close_A":[11.3111,1.11],"timed_tick_A":[12.5407,0.404],"timed_last_A":[13.065,1.254],"teleport_B":[14.4395,0.85],"crumble_A":[15.4095,0.658],"star_twinkle1":[16.1872,1.701],"star_twinkle2":[18.008,1.35],"star_twinkle3":[19.4779,1.135],"stars_finish":[20.7331,1.42],"goal_celesta":[22.2735,2.0],"perfect_harp":[24.3935,2.9],"out_of_moves_A":[27.4135,2.629],"sting_zap":[30.1622,1.237],"sting_fall":[31.5188,1.3],"sting_squash":[32.9388,0.796],"death_A":[33.8551,1.399],"moves_low1":[35.3742,0.757],"moves_low2":[36.2515,0.693],"moves_low3":[37.0646,0.772],"moves_low4":[37.9563,0.717],"moves_last":[38.7929,0.894],"tap_soft":[39.8068,0.1]}, ac = null, tape = null, out = null, lag = 0, glide = null, turn = {}, quiet = false, tune = null, tuneOn = false, TUNE = .28;
   try { quiet = localStorage.getItem("pf-quiet") === "1"; } catch (e) {}
   function loadSound() {
     var A = window.AudioContext || window.webkitAudioContext; if (!A || ac) return;
     try { ac = new A(); out = ac.createGain(); out.gain.value = .9; out.connect(ac.destination); } catch (e) { ac = null; return; }
-    fetch(BASE + "sfx.m4a?v=4").then(function (r) { return r.arrayBuffer(); }).then(function (b) { ac.decodeAudioData(b, function (t) {
+    fetch(BASE + "sounds.m4a?v=1").then(function (r) { return r.arrayBuffer(); }).then(function (b) { ac.decodeAudioData(b, function (t) {
       var d = t.getChannelData(0), n = Math.floor(t.sampleRate * .48), i = 0; while (i < n && Math.abs(d[i]) < .1) i++; lag = i < n ? i / t.sampleRate - .3 : 0; tape = t; }, function () {}); }).catch(function () {}).then(loadTune);
     ac.onstatechange = function () { showQuiet(); startTune(); };
     ["pointerdown", "keydown"].forEach(function (n) { $("sound").addEventListener(n, function () { wasSilent = quiet || ac.state !== "running"; }, true); });
@@ -114,7 +114,7 @@
     if (window.PFHEAR) window.PFHEAR.push(name); if (quiet || !ac || !tape) return;
     if (ac.state === "running") return play(name); var asked = now(); ac.resume().then(function () { if (now() - asked < .3) play(name); }).catch(function () {});
   }
-  function play(name) { var m = SFX[name], n = ac.createBufferSource(), g = ac.createGain(); n.buffer = tape; n.connect(g); g.connect(out); n.start(0, Math.max(0, m[0] + lag), m[1]); if (name === "ice_glide_A") glide = g; }
+  function play(name) { var m = SFX[name], n = ac.createBufferSource(), g = ac.createGain(); n.buffer = tape; n.connect(g); g.connect(out); n.start(0, Math.max(0, m[0] + lag), m[1]); if (name === "ice_slide") glide = g; }
   function hushGlide() { if (glide && ac) { glide.gain.setTargetAtTime(0, ac.currentTime, .03); glide = null; } }
   // iPhone Safari only allows sound after a tap, not a swipe. Until then the speaker shows as off and pulses, and tapping it turns the sound on.
   var wasSilent = null;
@@ -221,6 +221,12 @@
     add({ dur: 60, z: 1, draw: function (c, t) { var x = X(p), y = Y(p); P.forEach(function (v, i) { var q = clamp((t - i * .01) / .6), r = T * .04 * v[2] * (1 - .5 * q * q); c.fillStyle = "#333"; oval(c, x + v[0] * T, y + (v[1] + (.85 + v[3] - v[1]) * q * q) * T, r, r); c.fill(); });
       var h = clamp((t - .2) / .5); h = 1 - (1 - h) * (1 - h); if (h > 0) { var by = y + T * .85, H = T * .25 * h; c.beginPath(); c.moveTo(x + T * .2, by); c.quadraticCurveTo(x + T * .41, by - H * .2, x + T / 2, by - H); c.quadraticCurveTo(x + T * .59, by - H * .2, x + T * .8, by); c.closePath();
         var g = c.createRadialGradient(x + T / 2, y + T / 2, 0, x + T / 2, y + T / 2, T * .6); g.addColorStop(0, "#666"); g.addColorStop(1, "#333"); c.fillStyle = g; c.fill(); } } }); }
+  // An ice block caught by the closing door: it is pinched along the way it was going, then only splinters are left.
+  function crush(p, d) { var bits = []; for (var i = 0; i < 9; i++) bits.push([Math.random() * 6.283, .25 + Math.random() * .4, .05 + Math.random() * .06]);
+    add({ dur: .5, z: 1, draw: function (c, t) { var x = X(p), y = Y(p), k = clamp(t / .14), q = clamp((t - .1) / .4);
+      if (k < 1) img(c, "iceBlock", x, y, d[0] ? 1 : 1 - .9 * k, d[0] ? 1 - .9 * k : 1);
+      if (q > 0) { c.save(); c.globalAlpha = 1 - q * q; c.fillStyle = "#cfeaf8"; c.strokeStyle = INK; c.lineWidth = Math.max(1, T * .015);
+        bits.forEach(function (b) { var r = b[1] * T * (1 - (1 - q) * (1 - q)), z = b[2] * T; c.beginPath(); c.rect(x + T / 2 + Math.cos(b[0]) * r - z / 2, y + T / 2 + Math.sin(b[0]) * r + q * q * T * .15 - z / 2, z, z); c.fill(); c.stroke(); }); c.restore(); } } }); }
   function squash(p) { var col = { door: "#2f7de1", door2: "#4caf50", timedDoor: "#f39a2d" }[game.base[p]] || "#2f7de1", tile = game.base[p]; add({ dur: 60, z: 1, draw: function (c, t) { var q = clamp(t / .8), e = q * q * (3 - 2 * q), x = X(p), y = Y(p), w = 1 - .85 * e;
     img(c, tile, x, y); img(c, outlinedHero(), x, y, w, 1 + .08 * e); [-1, 1].forEach(function (s) { var px = x + T / 2 + s * T * (.5 - .4 * e) - (s < 0 ? T * .25 : 0); var g = c.createLinearGradient(px, 0, px + T * .25, 0);
       g.addColorStop(0, col); g.addColorStop(.5, "#fff"); g.addColorStop(1, col); c.save(); c.beginPath(); c.rect(x, y, T, T); c.clip(); c.fillStyle = g; c.fillRect(px, y + T * .25, T * .25, T * .5); c.strokeStyle = "rgba(0,0,0,.5)"; c.lineWidth = 3; c.strokeRect(px, y + T * .25, T * .25, T * .5); c.restore(); }); } }); }
@@ -338,10 +344,10 @@
       if (f.k === "block") { snd(["push_stone1", "push_stone2"]); view.blocks.delete(f.from); var b = mover({ name: "block", from: f.from, to: f.to, dur: GLIDE, ease: "out" });
         at(GLIDE, function () { b.done = true; if (f.fell) fall(f.to, "block"); else if (f.tele !== undefined) { bolt(f.to, f.tele, 0); view.blocks.add(f.tele); } else view.blocks.add(f.to); }); }
       if (f.k === "ice") { var n = Math.max(1, Math.round((f.to - f.from) / delta)), start = iceT; iceT += n * ICE;
-        at(start, function () { view.ice.delete(f.from); snd("ice_glide_A"); }); var m = mover({ name: "iceBlock", from: f.from, to: f.to, dur: n * ICE, wait: start });
+        at(start, function () { view.ice.delete(f.from); snd("ice_slide"); }); var m = mover({ name: "iceBlock", from: f.from, to: f.to, dur: n * ICE, wait: start });
         for (var i = 0; i < n; i++) { var p = f.from + i * delta; skid(p, dir[0] === 0, start + i * ICE + .05); if (fresh.indexOf(p) >= 0) (function (p, w) { at(w, function () { crumble(p); }); fresh.splice(fresh.indexOf(p), 1); })(p, start + (i + 1) * ICE); }
-        at(iceT, function () { m.done = true; hushGlide(); if (!f.fell && f.tele === undefined) snd("ice_stop_A"); if (f.fell) fall(f.to, "iceBlock"); else if (f.tele !== undefined) { bolt(f.to, f.tele, 0); view.ice.add(f.tele); } else view.ice.add(f.to); });
-        if (!f.fell && f.tele === undefined) impact(f.to, dir, iceT); }
+        at(iceT, function () { m.done = true; hushGlide(); if (f.crushed) snd("destroy_B"); else if (!f.fell && f.tele === undefined) snd(f.hit ? ["ice_clack1", "ice_clack2"] : ["ice_knock1", "ice_knock2"]); if (f.fell) fall(f.to, "iceBlock"); else if (f.crushed) crush(f.to, dir); else if (f.tele !== undefined) { bolt(f.to, f.tele, 0); view.ice.add(f.tele); } else view.ice.add(f.to); });
+        if (!f.fell && !f.crushed && f.tele === undefined) impact(f.to, dir, iceT); }
     });
     var objTele = res.fx.some(function (f) { return f.k !== "tele" && f.tele !== undefined; }), mine = res.fx.filter(function (f) { return f.k === "tele"; });
     var landed = Math.max(walk, iceT), done = landed + (mine.length || objTele ? FLASH : 0);

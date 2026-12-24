@@ -95,6 +95,7 @@
         while (nxt >= 0 && !this.obstructed(nxt, true)) {
           this.ice.delete(cur); this.ice.add(nxt); this.crumble(cur); cur = nxt;
           if (this.updateDoors()) { this.fx.push({ k: "ice", from: from, to: cur }); return this.over("squashed"); }
+          if (!this.ice.has(cur)) { this.fx.push({ k: "ice", from: from, to: cur, crushed: true }); from = cur; stop = true; break; }   // crushed by the door it was entering
           if (PAIR[this.base[cur]] && !used.has(cur)) {
             var ds = this.exits(cur).filter(free)[0];
             if (ds !== undefined) { this.fx.push({ k: "ice", from: from, to: cur, tele: ds });
@@ -104,7 +105,7 @@
           if (this.pits.has(cur)) { this.ice.delete(cur); this.fx.push({ k: "ice", from: from, to: cur, fell: true }); from = cur; stop = true; break; }
           nxt = this.go(cur, d);
         }
-        if (cur !== from) this.fx.push({ k: "ice", from: from, to: cur });
+        if (cur !== from) this.fx.push({ k: "ice", from: from, to: cur, hit: nxt >= 0 && this.ice.has(nxt) });
         if (cur !== old) this.crumble(cur);
         if (stop) break;
         if (nxt >= 0 && this.ice.has(nxt)) active = nxt; else break;
