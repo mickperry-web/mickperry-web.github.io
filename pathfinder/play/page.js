@@ -69,10 +69,10 @@
   // the visitor came from. No cookies, nothing saved on the phone, no names. (Opening the page once with #mine leaves the maker's own phone out.)
   var COUNTER = "https://pathfinderpuzzle.goatcounter.com/count", SENT = {}, FROM = cameFrom();
   function cameFrom() {
-    var q = location.search || "", s = (q.match(/[?&]s=(fb|ig|yt|tt|rd)(?:&|$)/) || [])[1]; if (s) return s;
+    var q = location.search || "", s = (q.match(/[?&]s=(fb|ig|yt|tt|rd|x)(?:&|$)/) || [])[1]; if (s) return s;
     var ua = navigator.userAgent || "", h = ((document.referrer || "").match(/^[a-z-]+:\/\/([^\/]+)/i) || [])[1] || "", w = h + " " + ua;
     return /instagram/i.test(w) ? "ig" : /tiktok|musical_ly|bytedance/i.test(w) ? "tt" : /facebook|FBAN|FBAV/i.test(w) || /[?&]fbclid=/.test(q) ? "fb" :
-      /youtube/i.test(w) ? "yt" : /reddit/i.test(w) ? "rd" : /google|bing|duckduckgo/i.test(h) ? "search" : "direct";
+      /youtube/i.test(w) ? "yt" : /reddit/i.test(w) ? "rd" : /^(www\.|mobile\.)?(t\.co|x\.com|twitter\.com)$/i.test(h) || /twitter/i.test(ua) ? "x" : /google|bing|duckduckgo/i.test(h) ? "search" : "direct";
   }
   function count(what) {
     var name = String((lv && lv.name) || "none").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""), p = [what, name, FROM].join(".");
