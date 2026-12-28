@@ -58,7 +58,9 @@ PFBanner("");</script>
       ["2026-12-25 00", "48F29HTB5S67RP9KCNJ43JAGRN07JGCRA05", "25 and 26 Dec", "2026-12-26"],
       ["2026-12-26 00", "48H2SYWTS35DCV66SE8TB2SJCGJDS8S1ZH2DE", "26 Dec", ""],
       ["2026-12-27 00", "48H2SJJXJ32CPPBJPGTRS67PCG4N54QFK1XEV", "27 and 28 Dec", "2026-12-28"],
-      ["2026-12-29 00", "48M31N4NJWBJQ249HXDDK4S34SB7TA7BFSGQMK", "29 and 30 Dec", "2026-12-30"]
+      ["2026-12-29 00", "48M31N4NJWBJQ249HXDDK4S34SB7TA7BFSGQMK", "29 and 30 Dec", "2026-12-30"],
+      ["2026-12-31 00", "8GX41SGCC8T1JSJ0HHR4B401J10JSZ07QJSQXR0PJP", "31 Dec", ""],
+      ["2027-01-01 00", "8GV51NA80035BCS0NHXK4RKA003B680DB7ZQ60PPGCPC", "1 and 2 Jan", "2027-01-02"]
     ];
     var now = new Date(), today = now.toLocaleDateString("en-CA", { timeZone: "Europe/London" }) + " " + ("0" + parseInt(now.toLocaleTimeString("en-GB", { timeZone: "Europe/London", hour: "2-digit", hour12: false }), 10) % 24).slice(-2);
     var out = PUZZLES.filter(function (p, i) { return i === 0 || p[0] <= today; }).reverse().filter(function (p, i, a) { return a.findIndex(function (q) { return q[1] === p[1]; }) === i; }), box = document.getElementById("picks");
