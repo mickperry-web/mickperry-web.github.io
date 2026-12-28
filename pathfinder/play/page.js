@@ -128,7 +128,7 @@
   function ok(im) { return im.complete && im.naturalWidth; }
 
   var lv = null, game = null, moves = 0, got = 0, shown = 0, over = false, busy = false, queue = [], code = "", T = 128, runId = 0;
-  var cv, ctx, sky, sctx, view = null, movers = [], fx = [], later = [], doors = {}, bumps = {}, hero = "stand", heroT = 0, dance = 0, heroCut = null, intro = -9;
+  var cv, ctx, sky, sctx, view = null, movers = [], fx = [], later = [], doors = {}, bumps = {}, hero = "stand", heroT = 0, dance = 0, heroCut = null, intro = -9, moment = null;
   var DOOR = { door: "d1", door2: "d2", timedDoor: "tdoor" };
   function now() { return performance.now() / 1000; }
   function clamp(x) { return Math.max(0, Math.min(1, x)); }
@@ -151,7 +151,7 @@
     due.forEach(function (l) { if (l.run === runId) l.fn(); });
     fx = fx.filter(function (f) { return t < f.t0 + f.dur; });
     draw();
-    var moving = later.length || fx.length || movers.length || hero !== "stand" || view.pits.size || Object.keys(view.timers).length || t < intro + 1.6 ||
+    var moving = later.length || fx.length || movers.length || (moment ? t < moment.t0 + moment.sec + .4 : hero !== "stand") || view.pits.size || Object.keys(view.timers).length || t < intro + 1.6 ||
       Object.keys(doors).some(function (k) { return doors[k].v !== doors[k].to; }) || Object.keys(caps).some(function (k) { return caps[k].v !== caps[k].to; });
     if (moving) next(); else asleep = true;
   }
@@ -276,8 +276,24 @@
     layer(1, t); layer(2, t);
     var box = sky.getBoundingClientRect(), k = Math.min(3, window.devicePixelRatio || 1);
     if (sky.width !== Math.round(box.width * k) || sky.height !== Math.round(box.height * k)) { sky.width = Math.round(box.width * k); sky.height = Math.round(box.height * k); }
-    sctx.setTransform(k, 0, 0, k, 0, 0); sctx.clearRect(0, 0, box.width, box.height); layer(3, t);
+    sctx.setTransform(k, 0, 0, k, 0, 0); sctx.clearRect(0, 0, box.width, box.height); if (moment) drawMoment(t, box); layer(3, t);
   }
+  // The win or lose dance (dances.js), about twice his size and over the edges of the board. Its last frame stays under
+  // the result card; what sticks out past the board fades away as the card comes in.
+  var CALM = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)");
+  function drawMoment(t, box) {
+    var m = moment, b = cv.getBoundingClientRect(), ts = cv.clientWidth / game.w, x0 = b.left + cv.clientLeft - box.left, y0 = b.top + cv.clientTop - box.top, q = CALM && CALM.matches ? window.PFDance.still(m.d) : clamp((t - m.t0) / m.sec), e = Math.min(1, q / .09); e = e * e * (3 - 2 * e);
+    var x = x0 + (m.p % game.w + m.off[0] * e) * ts, y = y0 + (Math.floor(m.p / game.w) + m.off[1] * e) * ts, gone = clamp((t - m.t0 - m.sec) / .3);
+    function put() { window.PFDance.draw(sctx, m.d, x, y, ts, q, m); }
+    if (gone < 1) { sctx.save(); sctx.globalAlpha = 1 - gone; put(); sctx.restore(); }
+    if (gone > 0) { sctx.save(); sctx.beginPath(); sctx.rect(x0, y0, cv.clientWidth, cv.clientHeight); sctx.clip(); if (gone < 1) sctx.clearRect(x0, y0, cv.clientWidth, cv.clientHeight); put(); sctx.restore(); }
+  }
+  function startMoment(d, o) {
+    var D = window.PFDance, p = game.player; moment = { d: d, t0: now(), sec: D.seconds(d), p: p, stars: got, off: D.nudge(d, Math.floor(p / game.w), p % game.w, game.h, game.w), door: o }; hero = "moment"; view.hero = false;
+    if (D.wins.indexOf(d) >= 0) D.landings(d, got).forEach(function (t, i) { at(t * moment.sec, function () { snd("star_twinkle" + Math.min(3, i + 1)); }); });
+    if (d === "faint") at(.44 * moment.sec, function () { snd("move_wood1"); });       // he lands flat out
+    if (d === "midAir") at(.7 * moment.sec, function () { snd("sting_fall"); });        // the drop itself, not the running on air
+    return moment.sec; }
   var PAIR2 = { teleporterA1: "teleporterB1", teleporterB1: "teleporterA1", teleporterA2: "teleporterB2", teleporterB2: "teleporterA2" }, cvBlank = document.createElement("canvas"); cvBlank.width = cvBlank.height = 1;
   function shutGate(p) { var want = PAIR2[game.base[p]], ex = []; game.base.forEach(function (t, i) { if (t === want) ex.push(i); }); return ex.length && ex.every(function (q) { return view.blocks.has(q) || view.ice.has(q); }); }
   function layer(z, t) { fx.forEach(function (f) { if (f.z === z && t >= f.t0) f.draw(z === 3 ? sctx : ctx, t - f.t0, clamp((t - f.t0) / f.dur)); }); }
@@ -366,7 +382,10 @@
 
   function finish(why) {
     over = why; queue = []; var win = why === "win", full = win && got === 3, perfect = full && moves <= lv.perfect, wait = 2.5; if (win) count("solved"); if (perfect) count("perfect");
-    heroT = now(); dipTune(); snd(win ? (perfect ? "perfect_harp" : "goal_celesta") : { limit: "out_of_moves_A", laser: "teleport_B", fall: "sting_fall", squashed: "sting_squash" }[why]); if (win) { hero = "dance"; dance = Math.floor(Math.random() * 4); }
+    heroT = now(); dipTune(); if (why !== "fall" || !window.PFDance) snd(win ? (perfect ? "perfect_harp" : "goal_celesta") : { limit: "out_of_moves_A", laser: "teleport_B", fall: "sting_fall", squashed: "sting_squash" }[why]);
+    var D = window.PFDance, shut = { door: [0x7DB6F5, 0x2F73D9], door2: [0x9BDB8A, 0x3F9E4A] }[game.base[game.player]];
+    if (D && (!win || got)) wait = startMoment(win ? D.win(perfect) : why === "limit" ? D.outOfMoves() : { laser: "toasted", fall: "midAir", squashed: "accordion" }[why], shut);
+    else if (win) { hero = "dance"; dance = Math.floor(Math.random() * 4); }      // no stars: one of the four plain dances
     else if (why === "limit") { hero = "slump"; wait = 2; }
     else { view.hero = false; if (why === "laser") { ash(game.player); wait = 1.5; } else if (why === "fall") { fall(game.player, "hero"); wait = .9; } else { squash(game.player); wait = 1.3; } }
     if (perfect) { var low = Math.floor(game.player / game.w) + .5 > game.h / 2; $("stamp").style.top = low ? "24%" : "70%"; $("stamp").hidden = false; }
@@ -379,7 +398,7 @@
     $("result").className = win ? "win" : "lose"; $("dare").hidden = !win; $("rget").hidden = !win;
     at(wait, function () { if (!win && why !== "limit") snd("death_A"); $("result").hidden = false; $("stamp").hidden = true; });
   }
-  function restart(first) { runId++; hushGlide(); game.reset(); moves = got = shown = shownNext = 0; over = busy = false; queue = []; movers = []; fx = []; later = []; bumps = {}; caps = {}; hero = "stand"; view = snap();
+  function restart(first) { runId++; hushGlide(); game.reset(); moves = got = shown = shownNext = 0; over = busy = false; queue = []; movers = []; fx = []; later = []; bumps = {}; caps = {}; hero = "stand"; moment = null; view = snap();
     doors = { d1: { v: view.d1 ? 1 : 0, to: view.d1 ? 1 : 0 }, d2: { v: view.d2 ? 1 : 0, to: view.d2 ? 1 : 0 }, tdoor: { v: 0, to: 0 } };
     $("result").hidden = true; $("stamp").hidden = true; $("stars").innerHTML = "<i>★</i><i>★</i><i>★</i>"; hud();
     if (first === true) { intro = now(); busy = true; bolt(game.player, game.player, .4, true); at(.75, function () { busy = false; if (queue.length) swipe(queue.shift()); }); } else intro = -9;

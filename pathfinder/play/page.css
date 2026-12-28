@@ -16,7 +16,7 @@ h1{font-size:1.35rem;margin:.1rem 0 0;line-height:1.2}
 @keyframes ring{0%{transform:scale(1);opacity:.9}100%{transform:scale(1.4);opacity:0}}
 #stars i.pop{animation:pop .3s}
 @keyframes pop{40%{transform:scale(1.5)}}
-#result{animation:show .3s}
+#result{animation:show .3s;z-index:4}
 @keyframes show{from{opacity:0}}
 @media (prefers-reduced-motion:reduce){#stamp b,#stamp i,#stars i.pop{animation:none}}
 .bar{display:flex;justify-content:space-between;align-items:center;background:#fffaf0;border:3px solid #2b334d;border-radius:14px;padding:.15rem .8rem;margin-bottom:.45rem;font-weight:700}
