@@ -17,10 +17,10 @@
 <script>/* Safari's own bar: "Open" for people who have the game (straight to this level), "Get" for everyone else. */
 function PFBanner(url){var m=document.querySelector('meta[name="apple-itunes-app"]');if(!m){m=document.createElement("meta");m.name="apple-itunes-app";document.head.appendChild(m);}m.content="app-id=6850434167"+(url?", app-argument="+url:"");}
 var PFC=(location.search.match(/[?&]c=([0-9A-Za-z+-]+)(?:&|$)/)||[])[1];PFBanner(PFC?"https://mickperry-web.github.io/pathfinder/play/?c="+PFC:"");</script>
-<link rel="stylesheet" href="page.css?v=17">
+<link rel="stylesheet" href="page.css?v=18">
 <script src="engine.js?v=17"></script>
 <script src="dances.js?v=1"></script>
-<script src="page.js?v=20"></script>
+<script src="page.js?v=21"></script>
 </head>
 <body>
   <div class="logo">PATHFINDER</div>
@@ -38,7 +38,7 @@ var PFC=(location.search.match(/[?&]c=([0-9A-Za-z+-]+)(?:&|$)/)||[])[1];PFBanner
         <button class="btn" id="dare" type="button">Challenge a friend</button>
       </div></div>
     </div>
-    <div class="pad"><button id="bU" type="button" aria-label="Up">↑</button><button id="bL" type="button" aria-label="Left">←</button><button id="bD" type="button" aria-label="Down">↓</button><button id="bR" type="button" aria-label="Right">→</button></div>
+    <div class="pad"><button id="bU" type="button" aria-label="Up">↑</button><button id="bL" type="button" aria-label="Left">←</button><button id="bD" type="button" aria-label="Down">↓</button><button id="bR" type="button" aria-label="Right">→</button><button id="wplay" type="button">Pause</button><button id="wnext" type="button">Next move</button></div>
     <div class="under"><button id="restart" type="button">Restart</button><button id="sound" type="button"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#2b334d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 18.5v-13L7.500 9.5z" fill="#2b334d"/><path class="on" d="M15.500 9a4.500 4.500 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/><path class="no" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button><a id="getit" data-store href="#">Get the<br>game</a><button id="morebtn" type="button" hidden>More</button></div>
   </div>
   <div class="card">
@@ -49,7 +49,7 @@ var PFC=(location.search.match(/[?&]c=([0-9A-Za-z+-]+)(?:&|$)/)||[])[1];PFBanner
   <p class="muted"><a href="../">Support</a> · <a href="../privacy.html">Privacy</a></p>
   <script>
     var c = new URLSearchParams(location.search).get("c") || "";
-    if (!PFLoad(c)) document.getElementById("goalline").textContent = c ? "This link seems to be cut short. Ask your friend to send it again." : "Puzzles across the Wonders of the World.";
+    if (!PFLoad(c, new URLSearchParams(location.search).get("w"))) document.getElementById("goalline").textContent = c ? "This link seems to be cut short. Ask your friend to send it again." : "Puzzles across the Wonders of the World.";
   </script>
 </body>
 </html>

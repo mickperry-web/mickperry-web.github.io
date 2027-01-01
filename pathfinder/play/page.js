@@ -76,7 +76,7 @@
   }
   function count(what) {
     var name = String((lv && lv.name) || "none").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""), p = [what, name, FROM].join(".");
-    if (SENT[p]) return; SENT[p] = 1; if (window.PFCOUNT) window.PFCOUNT.push(p);
+    if (SENT[p] || (route && what !== "watched" && what !== "store")) return; SENT[p] = 1; if (window.PFCOUNT) window.PFCOUNT.push(p);
     try {
       if (location.hash === "#mine") localStorage.setItem("pf-mine", "1");
       if (location.hostname !== "mickperry-web.github.io" || localStorage.getItem("pf-mine")) return;
@@ -345,8 +345,8 @@
   }
 
   // a swipe ---------------------------------------------------------------
-  function swipe(d) {
-    if (!game || over) return;
+  function swipe(d, auto) {
+    if (!game || over || (watching && !auto)) return;
     if (busy) { if (queue.length < 2) queue.push(d); return; }
     var was = snap(), was0 = snap(), res = game.step(d); if (!res) { nudge(d); snd("blocked_A"); return; }
     moves++; count("moved"); busy = true; got = game.start.stars.length - game.stars.size; hud();
@@ -396,6 +396,7 @@
       win ? "You got " + got + " of the 3 stars in " + moves + " moves. Now try for all three." : "Have another go. The perfect route takes " + lv.perfect + " moves.";
     $("again").textContent = perfect ? "Play it again" : "Try again";
     $("result").className = win ? "win" : "lose"; $("dare").hidden = !win; $("rget").hidden = !win;
+    if (watching) { $("rtitle").textContent = "The perfect route!"; $("rtext").textContent = moves + " moves and all 3 stars. Now you know the trick."; $("again").textContent = "Watch it again"; $("dare").textContent = "Let me try it"; }
     at(wait, function () { if (!win && why !== "limit") snd("death_A"); $("result").hidden = false; $("stamp").hidden = true; });
   }
   function restart(first) { runId++; hushGlide(); game.reset(); moves = got = shown = shownNext = 0; over = busy = false; queue = []; movers = []; fx = []; later = []; bumps = {}; caps = {}; hero = "stand"; moment = null; view = snap();
@@ -423,21 +424,39 @@
     document.addEventListener("touchend", function (e) { var t = e.changedTouches[0]; show("touch page " + Math.round(t.clientY) + " screen " + Math.round(t.screenY)); }, { passive: true, capture: true });
   });
 
-  window.PFLoad = function (text) {
+  // ---- a solution link: ?c=<level>&w=<moves> plays the perfect route on the board ----
+  // The moves are packed two bits each. It only works if they really solve this level with all 3 stars in the perfect number of moves.
+  var route = "", watching = false, step = 0, turnId = 0, paused = false;
+  function unpack(w, n) { var v = [], s = ""; w = look(String(w || "").toUpperCase()); for (var i = 0; i < w.length; i++) { var x = B32.indexOf(w[i]); if (x < 0) return ""; for (var b = 4; b >= 0; b--) v.push((x >> b) & 1); }
+    if (v.length < 2 * n || v.length > 2 * n + 4) return ""; for (i = 0; i < n; i++) s += "UDLR"[v[2 * i] * 2 + v[2 * i + 1]]; return s; }
+  function solves(l, r) { var g = new window.PathfinderGame(l.grid, l.timers), z = null; for (var i = 0; i < r.length; i++) { z = g.step(r[i]); if (!z || (z.end && i < r.length - 1)) return false; } return !!z && z.end === "win" && g.stars.size === 0; }
+  function offer() { watching = true; document.body.classList.add("watching"); $("goalline").textContent = "The perfect solution: " + lv.perfect + " moves"; $("result").className = "win"; $("rget").hidden = true; $("dare").hidden = false;
+    $("rtitle").textContent = "Watch the solution?"; $("rtext").textContent = "This shows all " + lv.perfect + " moves of the perfect route."; $("again").textContent = "Show me"; $("dare").textContent = "One more try first"; $("result").hidden = false; }
+  function showAll() { restart(); step = 0; paused = false; $("wplay").textContent = "Pause"; count("watched"); var id = ++turnId; at(.7, function () { nextTurn(id); }); }
+  function nextTurn(id) { if (id !== turnId || !watching || paused || over) return; if (busy) return at(.08, function () { nextTurn(id); });
+    if (step >= route.length) return; var had = got; swipe(route[step++], true); at(got > had ? .95 : .5, function () { nextTurn(id); }); }
+  function pauseIt(on) { paused = on; $("wplay").textContent = on ? "Play" : "Pause"; var id = ++turnId; if (!on) nextTurn(id); }
+  function tryIt() { watching = false; turnId++; document.body.classList.remove("watching"); if (!step) route = ""; $("dare").textContent = "Challenge a friend"; try { history.replaceState(null, "", location.pathname + "?c=" + code.replace(/^PF1-/, "").replace(/-/g, "") + location.hash); } catch (e) {}
+    $("goalline").textContent = goal(lv); restart(true); if (!route) count("opened"); }
+  function goal(l) { return "3 stars, then the finish. Perfect: " + l.perfect + " moves"; }
+
+  window.PFLoad = function (text, w) {
     var c = tidy(text), l = c ? decodeLevel(c) : null; if (!l) return false;
     code = c; lv = l; game = new window.PathfinderGame(l.grid, l.timers); cv = $("board"); ctx = cv.getContext("2d"); sky = $("sky"); sctx = sky.getContext("2d"); loadSound(); showQuiet(); $("sound").onclick = flipQuiet;
     cv.width = game.w * T; cv.height = game.h * T; cv.style.aspectRatio = game.w + " / " + game.h;
     document.documentElement.style.setProperty("--ratio", game.w / game.h);
-    $("title").textContent = l.name || "Can you beat it?"; $("goalline").textContent = "3 stars, then the finish. Perfect: " + l.perfect + " moves";
-    $("play").hidden = false; document.body.classList.add("ready"); fitPhone(); restart(true); count("opened"); return true;
+    $("title").textContent = l.name || "Can you beat it?"; $("goalline").textContent = goal(l); route = w ? unpack(w, l.perfect) : ""; if (route && !solves(l, route)) route = "";
+    $("play").hidden = false; document.body.classList.add("ready"); fitPhone(); restart(true); if (route) offer(); else count("opened"); return true;
   };
   window.PFLink = function () { return PLAY + "?c=" + code.replace(/^PF1-/, "").replace(/-/g, ""); };
 
   document.addEventListener("DOMContentLoaded", function () {
     document.querySelectorAll("[data-store]").forEach(function (a) { a.href = STORE; a.addEventListener("click", function () { count("store"); }); });
     document.querySelectorAll("[data-google]").forEach(function (a) { if (GOOGLE_PLAY) { a.href = GOOGLE_PLAY; a.hidden = false; } });
-    $("again").onclick = function () { restart(); }; $("restart").onclick = function () { restart(); };
-    $("dare").onclick = function () { var u = window.PFLink(), b = $("dare"), t = "Can you beat this Pathfinder level? I did it in " + moves + " moves.";
+    $("again").onclick = function () { if (watching) showAll(); else restart(); }; $("restart").onclick = function () { restart(); };
+    if ($("wplay")) { $("wplay").onclick = function () { if (!over && $("result").hidden) pauseIt(!paused); }; $("wnext").onclick = function () { if (over || busy || !$("result").hidden) return; if (!paused) pauseIt(true); if (step < route.length) swipe(route[step++], true); };
+      $("restart").addEventListener("click", function () { if (watching) { if (step || paused) showAll(); else offer(); } }); }
+    $("dare").onclick = function () { if (watching) return tryIt(); var u = window.PFLink(), b = $("dare"), t = "Can you beat this Pathfinder level? I did it in " + moves + " moves.";
       if (navigator.share) navigator.share({ text: t, url: u }).catch(function () {});
       else if (navigator.clipboard) navigator.clipboard.writeText(t + " " + u).then(function () { b.textContent = "Link copied"; }); };
     ["U", "D", "L", "R"].forEach(function (d) { $("b" + d).onclick = function () { swipe(d); }; });

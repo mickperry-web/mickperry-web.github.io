@@ -71,3 +71,7 @@ body{min-height:100svh}#play{width:min(100%,430px,calc((var(--room,100vh) - 14.1
 @media (max-width:819px){.picking{--pick:4.6rem}.picking:not(.tight){--pick:7.2rem}.picking #play{min-width:min(100%,226px)}}
 @media (max-width:819px) and (max-height:600px){.picking,.picking:not(.tight){--pick:4rem}#picks img{width:32px;height:32px}#picks small{display:none}}
 .tight.picking #pick{margin-top:.1rem}
+/* A solution link: Pause and Next move stand where the arrows are */
+#wplay,#wnext{display:none}
+.watching .pad #bU,.watching .pad #bL,.watching .pad #bD,.watching .pad #bR{display:none}
+.watching .pad #wplay,.watching .pad #wnext{display:block;grid-column:1/4;justify-self:center;width:7.8rem;font-size:1.05rem}.watching .pad #wplay{background:#ffd24a}
