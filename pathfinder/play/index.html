@@ -2,6 +2,10 @@
 <html lang="en-GB">
 <head>
 <meta charset="utf-8">
+<script>/* This page has moved. Pass people on with the same puzzle, and say which site sent them, as the new page can no longer see that itself. */
+(function(){var q=location.search,h=((document.referrer||"").match(/^[a-z-]+:\/\/([^\/]+)/i)||[])[1]||"",s=/[?&]s=/.test(q)?"":/facebook/i.test(h)?"fb":/instagram/i.test(h)?"ig":/youtube/i.test(h)?"yt":/tiktok/i.test(h)?"tt":/reddit/i.test(h)?"rd":/^(www\.|mobile\.)?(t\.co|x\.com|twitter\.com)$/i.test(h)?"x":"",m="";
+try{m=localStorage.getItem("pf-mine")?"#mine":"";}catch(e){}
+location.replace("https://pathfinderpuzzle.github.io"+location.pathname+q+(s?(q?"&":"?")+"s="+s:"")+(location.hash||m));})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Can you beat my Pathfinder level?</title>
 <meta name="description" content="A friend challenges you to beat this puzzle. Tap to play it now.">
